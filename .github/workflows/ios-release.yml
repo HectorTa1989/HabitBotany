@@ -73,7 +73,7 @@ jobs:
         run: |
           CERTIFICATE_PATH="$RUNNER_TEMP/distribution.p12"
           KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
-          printf '%s' "$CERTIFICATE_BASE64" | base64 --decode > "$CERTIFICATE_PATH"
+          printf '%s' "$CERTIFICATE_BASE64" | base64 -D > "$CERTIFICATE_PATH"
           security create-keychain -p "$CERTIFICATE_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
           security unlock-keychain -p "$CERTIFICATE_PASSWORD" "$KEYCHAIN_PATH"
@@ -90,7 +90,7 @@ jobs:
           for PROFILE_KIND in APP WIDGET; do
             PROFILE_PATH="$RUNNER_TEMP/${PROFILE_KIND}.mobileprovision"
             if [ "$PROFILE_KIND" = "APP" ]; then PROFILE_BASE64="$APP_PROFILE_BASE64"; else PROFILE_BASE64="$WIDGET_PROFILE_BASE64"; fi
-            printf '%s' "$PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
+            printf '%s' "$PROFILE_BASE64" | base64 -D > "$PROFILE_PATH"
             PROFILE_UUID="$(security cms -D -i "$PROFILE_PATH" | plutil -extract UUID raw -)"
             cp "$PROFILE_PATH" "$PROFILE_DIRECTORY/$PROFILE_UUID.mobileprovision"
           done
@@ -135,5 +135,5 @@ jobs:
         run: |
           KEY_DIRECTORY="$HOME/.appstoreconnect/private_keys"
           mkdir -p "$KEY_DIRECTORY"
-          printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY_BASE64" | base64 --decode > "$KEY_DIRECTORY/AuthKey_$APP_STORE_CONNECT_KEY_ID.p8"
+          printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY_BASE64" | base64 -D > "$KEY_DIRECTORY/AuthKey_$APP_STORE_CONNECT_KEY_ID.p8"
           xcrun altool --upload-app -f "$RUNNER_TEMP/export/HabitBotany.ipa" -t ios --apiKey "$APP_STORE_CONNECT_KEY_ID" --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID"
