@@ -1,0 +1,139 @@
+name: iOS build and release
+
+on:
+  push:
+    branches: [main]
+    paths: ["iOS/**", ".github/workflows/ios-release.yml"]
+  pull_request:
+    paths: ["iOS/**", ".github/workflows/ios-release.yml"]
+  workflow_dispatch:
+    inputs:
+      sign_app_store_build:
+        description: "Create a signed App Store IPA"
+        required: true
+        default: false
+        type: boolean
+      upload_to_app_store:
+        description: "Upload the signed IPA to App Store Connect"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Core tests and simulator build
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: iOS
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Run deterministic growth tests
+        run: swift test --package-path HabitBotanyCore
+      - name: Build app and widget for an iOS simulator
+        run: >-
+          xcodebuild -project HabitBotany.xcodeproj -scheme HabitBotany
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath DerivedData
+          CODE_SIGNING_ALLOWED=NO build
+
+  signed-app-store-ipa:
+    name: Signed App Store IPA
+    needs: verify
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.sign_app_store_build == true
+    runs-on: macos-15
+    environment: app-store
+    defaults:
+      run:
+        working-directory: iOS
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      PRODUCT_BUNDLE_PREFIX: ${{ secrets.IOS_BUNDLE_PREFIX }}
+      GARDEN_APP_GROUP: ${{ secrets.IOS_APP_GROUP }}
+      APP_PROFILE_NAME: ${{ secrets.IOS_APP_PROFILE_NAME }}
+      WIDGET_PROFILE_NAME: ${{ secrets.IOS_WIDGET_PROFILE_NAME }}
+      REVENUECAT_API_KEY: ${{ secrets.REVENUECAT_API_KEY }}
+      ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+      PRIVACY_POLICY_URL: ${{ secrets.PRIVACY_POLICY_URL }}
+      APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the Apple distribution certificate
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+        run: |
+          CERTIFICATE_PATH="$RUNNER_TEMP/distribution.p12"
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          printf '%s' "$CERTIFICATE_BASE64" | base64 --decode > "$CERTIFICATE_PATH"
+          security create-keychain -p "$CERTIFICATE_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$CERTIFICATE_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERTIFICATE_PATH" -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$CERTIFICATE_PASSWORD" "$KEYCHAIN_PATH"
+      - name: Install app and widget provisioning profiles
+        env:
+          APP_PROFILE_BASE64: ${{ secrets.IOS_APP_PROFILE_BASE64 }}
+          WIDGET_PROFILE_BASE64: ${{ secrets.IOS_WIDGET_PROFILE_BASE64 }}
+        run: |
+          PROFILE_DIRECTORY="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$PROFILE_DIRECTORY"
+          for PROFILE_KIND in APP WIDGET; do
+            PROFILE_PATH="$RUNNER_TEMP/${PROFILE_KIND}.mobileprovision"
+            if [ "$PROFILE_KIND" = "APP" ]; then PROFILE_BASE64="$APP_PROFILE_BASE64"; else PROFILE_BASE64="$WIDGET_PROFILE_BASE64"; fi
+            printf '%s' "$PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
+            PROFILE_UUID="$(security cms -D -i "$PROFILE_PATH" | plutil -extract UUID raw -)"
+            cp "$PROFILE_PATH" "$PROFILE_DIRECTORY/$PROFILE_UUID.mobileprovision"
+          done
+      - name: Archive with manual signing
+        run: >-
+          xcodebuild archive -project HabitBotany.xcodeproj -scheme HabitBotany
+          -configuration Release -destination 'generic/platform=iOS'
+          -archivePath "$RUNNER_TEMP/HabitBotany.xcarchive"
+          CODE_SIGN_STYLE=Manual
+          DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM"
+          PRODUCT_BUNDLE_PREFIX="$PRODUCT_BUNDLE_PREFIX"
+          GARDEN_APP_GROUP="$GARDEN_APP_GROUP"
+          APP_PROFILE_NAME="$APP_PROFILE_NAME"
+          WIDGET_PROFILE_NAME="$WIDGET_PROFILE_NAME"
+          REVENUECAT_API_KEY="$REVENUECAT_API_KEY"
+          ONESIGNAL_APP_ID="$ONESIGNAL_APP_ID"
+          PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL"
+          APS_ENVIRONMENT=production
+      - name: Export App Store IPA
+        run: |
+          EXPORT_OPTIONS="$RUNNER_TEMP/ExportOptions.plist"
+          cp HabitBotany/Info.plist "$EXPORT_OPTIONS"
+          /usr/libexec/PlistBuddy -c "Clear dict" "$EXPORT_OPTIONS"
+          /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" "$EXPORT_OPTIONS"
+          /usr/libexec/PlistBuddy -c "Add :teamID string $DEVELOPMENT_TEAM" "$EXPORT_OPTIONS"
+          /usr/libexec/PlistBuddy -c "Add :signingStyle string manual" "$EXPORT_OPTIONS"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles dict" "$EXPORT_OPTIONS"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:$PRODUCT_BUNDLE_PREFIX.garden string $APP_PROFILE_NAME" "$EXPORT_OPTIONS"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:$PRODUCT_BUNDLE_PREFIX.garden.widget string $WIDGET_PROFILE_NAME" "$EXPORT_OPTIONS"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/HabitBotany.xcarchive" -exportOptionsPlist "$EXPORT_OPTIONS" -exportPath "$RUNNER_TEMP/export"
+      - name: Upload signed IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HabitBotany-app-store-ipa
+          path: ${{ runner.temp }}/export/HabitBotany.ipa
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload to App Store Connect
+        if: inputs.upload_to_app_store == true
+        env:
+          APP_STORE_CONNECT_PRIVATE_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY_BASE64 }}
+        run: |
+          KEY_DIRECTORY="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$KEY_DIRECTORY"
+          printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY_BASE64" | base64 --decode > "$KEY_DIRECTORY/AuthKey_$APP_STORE_CONNECT_KEY_ID.p8"
+          xcrun altool --upload-app -f "$RUNNER_TEMP/export/HabitBotany.ipa" -t ios --apiKey "$APP_STORE_CONNECT_KEY_ID" --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID"
