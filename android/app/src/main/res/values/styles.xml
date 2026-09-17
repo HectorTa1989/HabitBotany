@@ -1,0 +1,10 @@
+<resources>
+    <style name="BaseTheme.HabitBotany" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorAccent">#476A4F</item>
+    </style>
+    <style name="Theme.HabitBotany" parent="BaseTheme.HabitBotany"/>
+    <string name="app_name">HabitBotany</string>
+</resources>
