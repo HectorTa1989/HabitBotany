@@ -1,0 +1,13 @@
+// Set a unique bundle prefix and your Apple development team before device signing.
+PRODUCT_BUNDLE_PREFIX = com.habitbotany
+DEVELOPMENT_TEAM =
+GARDEN_APP_GROUP = group.com.habitbotany.garden
+REVENUECAT_API_KEY =
+ONESIGNAL_APP_ID =
+PRIVACY_POLICY_URL =
+APS_ENVIRONMENT = development
+// Only required by the manual-signing GitHub Actions release job.
+APP_PROFILE_NAME =
+WIDGET_PROFILE_NAME =
+// Optional local overrides, excluded from source control.
+#include? "Local.xcconfig"
