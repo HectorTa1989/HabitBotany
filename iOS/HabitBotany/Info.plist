@@ -58,6 +58,8 @@
 	</array>
 	<key>RevenueCatAPIKey</key>
 	<string>$(REVENUECAT_API_KEY)</string>
+	<key>RevenueCatTestAPIKey</key>
+	<string>$(HB_REVENUECAT_TEST_KEY)</string>
 	<key>OneSignalAppID</key>
 	<string>$(ONESIGNAL_APP_ID)</string>
 	<key>PrivacyPolicyURL</key>

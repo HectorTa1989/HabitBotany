@@ -9,6 +9,7 @@ struct GardenSettings: View {
     @Environment(\.dismiss) private var dismiss
     @State private var shop = false
     @State private var demo = false
+    @State private var manage = false
     @State private var notificationStatus = "Checking…"
     var body: some View {
         NavigationStack {
@@ -41,9 +42,7 @@ struct GardenSettings: View {
                 Section {
                     Button { shop = true } label: { Label(billing.pro ? "Your Pro garden & rare seeds" : "A little more room to grow", systemImage: "sparkles") }
                     Button("Restore purchases") { Task { await billing.restore() } }.disabled(!billing.configured || billing.busy)
-                    Button("Manage subscriptions") { Task {
-                        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene { try? await AppStore.showManageSubscriptions(in: scene) }
-                    } }
+                    Button("Manage subscription") { manage = true }
                 }
                 Section("A field guide") {
                     Button("Visit the sample garden") { demo = true }
@@ -58,6 +57,7 @@ struct GardenSettings: View {
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
                 .sheet(isPresented: $shop) { GardenShop() }
                 .fullScreenCover(isPresented: $demo) { SampleGardenView() }
+                .manageSubscriptions(isPresented: $manage, billing: billing)
                 .task {
                     let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
                     notificationStatus = status == .authorized || status == .provisional ? "Allowed" : "Off"
@@ -69,6 +69,8 @@ struct GardenSettings: View {
 struct GardenShop: View {
     @EnvironmentObject private var billing: BillingStore
     @Environment(\.dismiss) private var dismiss
+    @State private var paywall = false
+    @State private var manage = false
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -83,18 +85,24 @@ struct GardenShop: View {
                     Text("Unlimited habits. Your whole growing story. Four seasonal gardens. One gentle grace day each month. Garden memories and watermark-free sharing.")
                         .font(.custom("Georgia", size: 16)).lineSpacing(5).foregroundStyle(BotanyPalette.muted)
                     if billing.pro {
-                        Label("Your Pro garden is growing", systemImage: "checkmark.seal").font(.custom("Georgia", size: 17))
-                    }
-                    if !billing.configured {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label(billing.proIsLifetime ? "Pro for life. Thank you." : "Your Pro garden is growing", systemImage: "checkmark.seal")
+                                .font(.custom("Georgia", size: 17))
+                            if !billing.proIsLifetime, let entitlement = billing.proEntitlement, let date = entitlement.expirationDate {
+                                Text((entitlement.willRenew ? "Renews " : "Ends ") + date.formatted(date: .abbreviated, time: .omitted))
+                                    .font(.footnote).foregroundStyle(BotanyPalette.muted)
+                            }
+                        }
+                        Button("Manage subscription") { manage = true }.buttonStyle(GardenButton(secondary: true))
+                    } else if !billing.configured {
                         Text("Purchases aren't available in this build yet. The free garden is ready to use.")
                             .font(.footnote).padding(18).background(.white.opacity(0.6), in: RoundedRectangle(cornerRadius: 16))
-                    } else if let offering = billing.offerings?.current {
-                        ForEach(offering.availablePackages, id: \.identifier) { package in
-                            purchaseButton(package)
-                        }
                     } else {
-                        Text("No subscription plans are available right now.").font(.footnote)
-                        Button("Try loading plans again") { Task { await billing.refresh() } }
+                        Button("See Pro plans") { paywall = true }.buttonStyle(GardenButton())
+                        Text("Monthly, yearly, or once for life.").font(.custom("Georgia-Italic", size: 14)).foregroundStyle(BotanyPalette.muted)
+                    }
+                    if billing.usingTestStore {
+                        Label("Test Store: purchases here are simulated.", systemImage: "hammer").font(.caption2).foregroundStyle(BotanyPalette.muted)
                     }
                     Divider().padding(.vertical, 5)
                     Text("Something a little rare.").font(.custom("Georgia", size: 25))
@@ -117,7 +125,7 @@ struct GardenShop: View {
                     if billing.busy { ProgressView("Tending to your purchase…").frame(maxWidth: .infinity) }
                     if let message = billing.message { Text(message).font(.footnote).foregroundStyle(BotanyPalette.muted) }
                     Button("Restore purchases") { Task { await billing.restore() } }.disabled(!billing.configured || billing.busy).frame(maxWidth: .infinity)
-                    Text("Subscriptions renew automatically unless canceled in your Apple account settings. The App Store confirms the price and billing period before purchase. Rare seeds are one-time, permanent unlocks.").font(.caption2).foregroundStyle(BotanyPalette.muted)
+                    Text("Monthly and yearly subscriptions renew automatically unless canceled in your Apple account settings. Lifetime and rare seeds are one-time, permanent unlocks. The App Store confirms the price before purchase.").font(.caption2).foregroundStyle(BotanyPalette.muted)
                     HStack {
                         Link("Terms of use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
                         Spacer()
@@ -127,27 +135,9 @@ struct GardenShop: View {
             }.gardenSheet()
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
                 .task { await billing.refresh() }
+                .sheet(isPresented: $paywall) { ProPaywall() }
+                .manageSubscriptions(isPresented: $manage, billing: billing)
         }
-    }
-    private func purchaseButton(_ package: Package) -> some View {
-        Button { Task { await billing.purchase(package) } } label: {
-            VStack(spacing: 5) {
-                Text(package.storeProduct.localizedTitle)
-                Text(package.storeProduct.localizedPriceString + period(package)).font(.system(size: 13))
-            }
-        }.buttonStyle(GardenButton()).disabled(billing.busy || billing.pro)
-    }
-    private func period(_ package: Package) -> String {
-        guard let period = package.storeProduct.subscriptionPeriod else { return " · one-time purchase" }
-        let unit: String
-        switch period.unit {
-        case .day: unit = "day"
-        case .week: unit = "week"
-        case .month: unit = "month"
-        case .year: unit = "year"
-        @unknown default: unit = "period"
-        }
-        return " / \(period.value) \(unit)\(period.value == 1 ? "" : "s")"
     }
 }
 

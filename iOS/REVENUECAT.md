@@ -1,0 +1,125 @@
+# RevenueCat in HabitBotany (iOS)
+
+HabitBotany Pro is sold through RevenueCat. The app uses:
+
+- the **RevenueCat SDK** and **RevenueCatUI**, installed with Swift Package Manager from `https://github.com/RevenueCat/purchases-ios-spm.git` (5.91.0 up to the next major version);
+- the **RevenueCat Paywall** you design in the dashboard;
+- the **Customer Center** for managing a subscription;
+- one entitlement, **`habitbotany_pro`**, unlocked by three products: **monthly**, **yearly** and **lifetime**.
+
+The rare seed packs are separate one-time purchases with their own entitlements (see the end of this page).
+
+## 1. Dashboard setup
+
+Do these in the RevenueCat dashboard for the HabitBotany project.
+
+### Products
+
+| Product identifier | Type | Suggested price |
+|---|---|---|
+| `monthly` | Auto-renewing subscription, 1 month | $4.99 |
+| `yearly` | Auto-renewing subscription, 1 year | $34.99 |
+| `lifetime` | Non-consumable (one-time) | Your choice, e.g. $79.99 |
+
+- **Test Store:** add the three products under **Product catalog → Products → Test Store**. They work immediately, with no App Store setup.
+- **App Store:** create the same three products in App Store Connect first (the two subscriptions in one subscription group, and the lifetime unlock as a non-consumable in-app purchase). Then import them into the App Store app in RevenueCat. The identifiers must match exactly.
+
+### Entitlement
+
+Create the entitlement **`habitbotany_pro`** and attach all three products to it, on both the Test Store and the App Store apps.
+
+### Offering
+
+Make one offering (for example `default`) and mark it **Current**. Give it three packages:
+
+| Package | Product |
+|---|---|
+| `$rc_monthly` (Monthly) | `monthly` |
+| `$rc_annual` (Annual) | `yearly` |
+| `$rc_lifetime` (Lifetime) | `lifetime` |
+
+The app always shows the **current** offering, so you can change plans, prices or run experiments from the dashboard without shipping an update.
+
+### Paywall
+
+Open the offering, choose **Paywall → Create**, pick a template and publish it. Until a paywall is published, RevenueCat shows its default paywall for the offering. The app adds its own close button in the top-right corner, because dashboard paywalls have none unless you design one in.
+
+Keep a link to your **Terms of Use** and **Privacy Policy** in the paywall design, as App Review requires both on subscription screens.
+
+### Customer Center
+
+Under **Customer Center**, review the default screens (plan details, cancel, refund request, restore) and adjust the wording or feedback survey if you like. No code changes are needed.
+
+## 2. API keys
+
+RevenueCat gives each app its own public SDK key. Both belong in the app; neither is a secret.
+
+| Key | Used by | Where it lives |
+|---|---|---|
+| Test Store key (`test_…`) | **Debug** builds only | `REVENUECAT_TEST_API_KEY` in `Config/Development.xcconfig` |
+| Apple App Store key (`appl_…`) | **Release** builds (TestFlight, App Store) | `REVENUECAT_API_KEY` in the git-ignored `Config/Local.xcconfig`, and the `REVENUECAT_API_KEY` GitHub secret for the signed CI build |
+
+A Test Store key must never reach a release build: the SDK shows an alert and then deliberately crashes release builds configured with one. The project enforces this in two places:
+
+- the Test Store key goes into `Info.plist` only in the Debug configuration (`HB_REVENUECAT_TEST_KEY` is empty in Release);
+- `BillingStore` ignores any `test_` key in release builds.
+
+To test real App Store sandbox purchases in a Debug build instead, set `REVENUECAT_TEST_API_KEY =` (empty) in `Local.xcconfig` and put the `appl_` key in `REVENUECAT_API_KEY`.
+
+## 3. How the code works
+
+| File | What it does |
+|---|---|
+| `HabitBotany/BillingStore.swift` | Configures RevenueCat once at launch (StoreKit 2, debug logging in Debug builds), listens to `customerInfoStream`, publishes `pro` (entitlement `habitbotany_pro` active), plan details (lifetime, renewal date), offerings, the seed purchases and restore, and turns RevenueCat errors into short messages. |
+| `HabitBotany/ProPaywall.swift` | `ProPaywall` wraps RevenueCatUI's `PaywallView` for the current offering. On purchase or restore it updates the garden and closes. `manageSubscriptions(isPresented:billing:)` opens the Customer Center, or Apple's subscription sheet when RevenueCat isn't configured. |
+| `HabitBotany/GardenHome.swift` | The fourth habit (beyond the free three) opens the paywall. |
+| `HabitBotany/HabitSheets.swift` | "See your whole growing story with Pro" opens the paywall. |
+| `HabitBotany/GardenExtras.swift` | The shop: "See Pro plans" (or your plan and **Manage subscription** once you're Pro), rare seeds, restore, terms and privacy links. Settings has **Manage subscription**, which opens the Customer Center. |
+
+Checking the entitlement anywhere in SwiftUI:
+
+```swift
+@EnvironmentObject private var billing: BillingStore
+
+if billing.pro {
+    // HabitBotany Pro content
+} else {
+    Button("See Pro plans") { showPaywall = true }
+}
+// …
+.sheet(isPresented: $showPaywall) { ProPaywall() }
+```
+
+`billing.pro` updates by itself after a purchase, restore, renewal, expiry or refund, so views never need to poll.
+
+## 4. Testing with the Test Store
+
+1. Build and run the **Debug** configuration in the simulator or on a device.
+2. Open the shop (Settings → *A little more room to grow*) and tap **See Pro plans**, or try to plant a fourth habit.
+3. Buy a plan. The Test Store shows a dialog where you choose a successful purchase, a failure or a cancellation.
+4. After a successful purchase the paywall closes, a fourth bed can be planted, and the purchase appears in the RevenueCat dashboard under **Customers**.
+5. **Manage subscription** opens the Customer Center.
+
+In Debug builds you can also open the screens directly with launch arguments (Xcode: *Edit Scheme → Run → Arguments*): `-showProPaywall`, `-showShop` or `-showCustomerCenter`. The GitHub Actions workflow uses these to screenshot all three screens in a simulator on every run (artifact **purchase-screens**).
+
+## 5. Before release
+
+- Create the App Store Connect products and import them (step 1), then attach them to `habitbotany_pro` and the current offering.
+- Put the `appl_` key in `Local.xcconfig` and in the `REVENUECAT_API_KEY` GitHub secret.
+- Add the App Store Connect In-App Purchase key (`.p8`) to the RevenueCat App Store app, so RevenueCat can validate purchases and handle refunds.
+- Test sandbox purchases, restore, cancellation and expiry on TestFlight.
+- In App Store Connect's App Privacy answers, include the purchase history and identifiers RevenueCat processes.
+
+## Rare seed packs
+
+Each seed is a **non-consumable** product with its own offering and entitlement. The identifier is used for both:
+
+| Seed | Offering and entitlement |
+| --- | --- |
+| Night jasmine | `seed_nightJasmine` |
+| Bioluminescent succulent | `seed_bioluminescent` |
+| Rainbow eucalyptus | `seed_rainbowEucalyptus` |
+| Ghost orchid | `seed_ghostOrchid` |
+| Corpse flower | `seed_corpseFlower` |
+
+Put one package with the seed's product in each seed offering. A seed without a configured offering shows as "Not currently available".

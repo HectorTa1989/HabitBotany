@@ -25,7 +25,8 @@ The unusual `https:/$()/` spelling is the correct `.xcconfig` form: it prevents 
 ## 2. Configure real services before testing monetized features
 
 - Create a RevenueCat app for this iOS bundle ID. Add the Apple App Store key and sandbox configuration.
-- In App Store Connect, create the two auto-renewable subscriptions that grant the RevenueCat `pro` entitlement. The product identifiers and prices must be final enough for review; the app reads localized price and period from StoreKit rather than hard-coding them.
+- In App Store Connect, create the two auto-renewable subscriptions (`monthly`, `yearly`) and the non-consumable `lifetime` unlock. In RevenueCat, attach all three to the `habitbotany_pro` entitlement and the current offering, and publish a paywall. The RevenueCat Paywall reads prices from the store. Details: `REVENUECAT.md`.
+- Set the Apple `appl_` SDK key as `REVENUECAT_API_KEY`. The Test Store key is for Debug builds only; the SDK crashes release builds configured with it.
 - Create each rare seed as a **non-consumable** purchase, not a consumable, and map it to the matching RevenueCat entitlement shown in `README.md`.
 - Create a OneSignal app, add APNs credentials, and set `ONESIGNAL_APP_ID`. Local reminders work without OneSignal. Do not enable overlapping remote reminder campaigns until they are implemented and tested.
 

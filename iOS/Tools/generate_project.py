@@ -23,10 +23,11 @@ def plist(path, data):
 def file(path, kind):
     return obj("file:" + path, "PBXFileReference", lastKnownFileType=kind, path=path, sourceTree="<group>")
 
-def config_list(name, settings, base=None):
+def config_list(name, settings, base=None, per_mode=None):
     ids = []
     for mode in ["Debug", "Release"]:
         values = dict(settings)
+        values.update((per_mode or {}).get(mode, {}))
         values.update(SWIFT_OPTIMIZATION_LEVEL="-Onone" if mode == "Debug" else "-O",
                       DEBUG_INFORMATION_FORMAT="dwarf" if mode == "Debug" else "dwarf-with-dsym")
         if mode == "Debug":
@@ -53,7 +54,8 @@ plist("HabitBotany/Info.plist", dict(common_info, **{
     "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
     "UISupportedInterfaceOrientations~ipad": ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationPortraitUpsideDown", "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"],
     "CFBundleURLTypes": [{"CFBundleURLName": "com.habitbotany.garden", "CFBundleURLSchemes": ["habitbotany"]}],
-    "RevenueCatAPIKey": "$(REVENUECAT_API_KEY)", "OneSignalAppID": "$(ONESIGNAL_APP_ID)",
+    "RevenueCatAPIKey": "$(REVENUECAT_API_KEY)", "RevenueCatTestAPIKey": "$(HB_REVENUECAT_TEST_KEY)",
+    "OneSignalAppID": "$(ONESIGNAL_APP_ID)",
     "PrivacyPolicyURL": "$(PRIVACY_POLICY_URL)",
     "ITSAppUsesNonExemptEncryption": False,
 }))
@@ -88,13 +90,15 @@ products = obj("products", "PBXGroup", children=[app_product, widget_product], n
 main_group = obj("mainGroup", "PBXGroup", children=list(refs.values()) + [assets] + sound_refs + [config, products], sourceTree="<group>")
 
 core = obj("corePackage", "XCLocalSwiftPackageReference", relativePath="HabitBotanyCore")
-rc = obj("revenuecatPackage", "XCRemoteSwiftPackageReference", repositoryURL="https://github.com/RevenueCat/purchases-ios.git", requirement={"kind": "upToNextMajorVersion", "minimumVersion": "5.14.0"})
+# The SPM mirror of purchases-ios (tags only, much faster to resolve). 5.43+ is required for Test Store keys.
+rc = obj("revenuecatPackage", "XCRemoteSwiftPackageReference", repositoryURL="https://github.com/RevenueCat/purchases-ios-spm.git", requirement={"kind": "upToNextMajorVersion", "minimumVersion": "5.91.0"})
 onesignal = obj("onesignalPackage", "XCRemoteSwiftPackageReference", repositoryURL="https://github.com/OneSignal/OneSignal-XCFramework.git", requirement={"kind": "upToNextMajorVersion", "minimumVersion": "5.2.9"})
 
 def package_product(target, name, package):
     return obj(target + name, "XCSwiftPackageProductDependency", package=package, productName=name)
 
-app_packages = [package_product("app", "HabitBotanyCore", core), package_product("app", "RevenueCat", rc), package_product("app", "OneSignalFramework", onesignal)]
+app_packages = [package_product("app", "HabitBotanyCore", core), package_product("app", "RevenueCat", rc),
+                package_product("app", "RevenueCatUI", rc), package_product("app", "OneSignalFramework", onesignal)]
 widget_packages = [package_product("widget", "HabitBotanyCore", core)]
 
 def phase(key, isa, files, packages=False, **extra):
@@ -136,7 +140,11 @@ def target(name, key, product, sources, packages, extension=False):
               phase(name + "Resources", "PBXResourcesBuildPhase", [] if extension else [assets, refs["HabitBotany/PrivacyInfo.xcprivacy"]] + sound_refs)]
     if not extension:
         phases.append(embed)
-    obj(key, "PBXNativeTarget", buildConfigurationList=config_list(name, settings), buildPhases=phases,
+    # The RevenueCat Test Store key reaches Debug builds only: the SDK deliberately crashes release
+    # builds (TestFlight, App Store) configured with a Test Store key.
+    per_mode = None if extension else {"Debug": {"HB_REVENUECAT_TEST_KEY": "$(REVENUECAT_TEST_API_KEY)"},
+                                       "Release": {"HB_REVENUECAT_TEST_KEY": ""}}
+    obj(key, "PBXNativeTarget", buildConfigurationList=config_list(name, settings, per_mode=per_mode), buildPhases=phases,
         buildRules=[], dependencies=[] if extension else [dependency], name=name, packageProductDependencies=packages,
         productName=name, productReference=product,
         productType="com.apple.product-type.app-extension" if extension else "com.apple.product-type.application")

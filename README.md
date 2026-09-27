@@ -218,7 +218,8 @@ Every habit follows a deterministic growth state machine:
 ### Entitlements
 | Item | Identifier |
 |---|---|
-| Pro entitlement | `pro` |
+| Pro entitlement (iOS) | `habitbotany_pro`, granted by `monthly`, `yearly` and `lifetime`; see [iOS/REVENUECAT.md](iOS/REVENUECAT.md) |
+| Pro entitlement (Android) | `pro` |
 | Default offering | Your current offering with monthly and annual packages |
 | Rare seeds offering | `seeds` |
 
