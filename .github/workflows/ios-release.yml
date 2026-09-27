@@ -53,6 +53,7 @@ jobs:
           devices = json.load(sys.stdin)["devices"]
           print(next(d["udid"] for runtime, items in sorted(devices.items(), reverse=True) if "iOS" in runtime
                      for d in items if d["name"].startswith("iPhone")))')"
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           APP="DerivedData/Build/Products/Debug-iphonesimulator/HabitBotany.app"
@@ -67,6 +68,17 @@ jobs:
           xcrun simctl spawn "$UDID" log show --last 10m --style compact \
             --predicate 'eventMessage CONTAINS "RevenueCat" OR subsystem CONTAINS "revenuecat"' > screenshots/revenuecat.log || true
           grep -iE "error|offering|configured|test store" screenshots/revenuecat.log | tail -40 || true
+      - name: Buy Pro through the Test Store (UI test)
+        run: |
+          xcodebuild test -project HabitBotany.xcodeproj -scheme HabitBotany -configuration Debug             -destination "id=$SIM_UDID" -derivedDataPath DerivedData             -resultBundlePath TestResults.xcresult CODE_SIGNING_ALLOWED=NO
+      - name: Export UI test screenshots
+        if: always()
+        run: |
+          if [ -d TestResults.xcresult ]; then
+            mkdir -p screenshots/purchase-test
+            xcrun xcresulttool export attachments --path TestResults.xcresult --output-path screenshots/purchase-test || true
+            ls -la screenshots/purchase-test || true
+          fi
       - name: Upload simulator screenshots
         if: always()
         uses: actions/upload-artifact@v4

@@ -45,7 +45,7 @@ ONESIGNAL_APP_ID = YOUR_ONESIGNAL_APP_UUID
 PRIVACY_POLICY_URL = https:/$()/your-domain.example/privacy
 ```
 
-**RevenueCat:** step-by-step setup is in [REVENUECAT.md](REVENUECAT.md). In short: a current offering with `monthly`, `yearly` and `lifetime` packages, all granting the entitlement `habitbotany_pro`, and a paywall published for it. Debug builds use the Test Store key; release builds need the `appl_` key. The intended US prices are $4.99/month and $34.99/year. Each rare seed needs a **non-consumable** product, its own offering, and matching entitlement:
+**RevenueCat:** step-by-step setup is in [REVENUECAT.md](REVENUECAT.md). In short: a current offering with `monthly`, `yearly` and `lifetime` packages, all granting the entitlement `habitbotany_pro`, and a paywall published for it. Debug builds use the Test Store key; release builds need the `appl_` key. US prices: $9.99/month, $79.99/year and $99.99 for lifetime. Each rare seed needs a **non-consumable** product, its own offering, and matching entitlement:
 
 | Seed | Offering and entitlement |
 | --- | --- |

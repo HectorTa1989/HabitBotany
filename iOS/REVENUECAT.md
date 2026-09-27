@@ -15,11 +15,11 @@ Do these in the RevenueCat dashboard for the HabitBotany project.
 
 ### Products
 
-| Product identifier | Type | Suggested price |
+| Product identifier | Type | Price (US) |
 |---|---|---|
-| `monthly` | Auto-renewing subscription, 1 month | $4.99 |
-| `yearly` | Auto-renewing subscription, 1 year | $34.99 |
-| `lifetime` | Non-consumable (one-time) | Your choice, e.g. $79.99 |
+| `monthly` | Auto-renewing subscription, 1 month | $9.99 |
+| `yearly` | Auto-renewing subscription, 1 year | $79.99 |
+| `lifetime` | Non-consumable (one-time) | $99.99 |
 
 - **Test Store:** add the three products under **Product catalog → Products → Test Store**. They work immediately, with no App Store setup.
 - **App Store:** create the same three products in App Store Connect first (the two subscriptions in one subscription group, and the lifetime unlock as a non-consumable in-app purchase). Then import them into the App Store app in RevenueCat. The identifiers must match exactly.
@@ -42,7 +42,7 @@ The app always shows the **current** offering, so you can change plans, prices o
 
 ### Paywall
 
-Open the offering, choose **Paywall → Create**, pick a template and publish it. Until a paywall is published, RevenueCat shows its default paywall for the offering. The app adds its own close button in the top-right corner, because dashboard paywalls have none unless you design one in.
+Open the offering, choose **Paywall → Create**, pick a template and publish it. A ready-made prompt matching the app's design, and a hero image, are in [`Paywall/`](Paywall/PAYWALL_PROMPT.md). Until a paywall is published, RevenueCat shows its default paywall for the offering. The app adds its own close button in the top-right corner, because dashboard paywalls have none unless you design one in.
 
 Keep a link to your **Terms of Use** and **Privacy Policy** in the paywall design, as App Review requires both on subscription screens.
 
@@ -101,6 +101,8 @@ if billing.pro {
 5. **Manage subscription** opens the Customer Center.
 
 In Debug builds you can also open the screens directly with launch arguments (Xcode: *Edit Scheme → Run → Arguments*): `-showProPaywall`, `-showShop` or `-showCustomerCenter`. The GitHub Actions workflow uses these to screenshot all three screens in a simulator on every run (artifact **purchase-screens**).
+
+The workflow also runs `HabitBotanyUITests/PurchaseFlowUITests`. It buys the yearly plan through the paywall and the Test Store dialog (**Test valid purchase**), checks the paywall closes, and after a relaunch checks the shop shows Pro with a renewal date. That means RevenueCat reports `habitbotany_pro` as active. Its step-by-step screenshots are in the same artifact under `purchase-test/`. Each run creates a new anonymous test customer in the RevenueCat dashboard.
 
 ## 5. Before release
 

@@ -45,7 +45,7 @@ HabitBotany's home screen is a garden. Each habit gets its own plant bed, and th
 
 **Free vs HabitBotany Pro (RevenueCat)**
 
-| | Free | Pro ($4.99/month or $34.99/year) |
+| | Free | Pro ($9.99/month, $79.99/year, or $99.99 for life) |
 |---|---|---|
 | Active habits | 3 | Unlimited |
 | History calendar | Last 2 weeks | Everything, with paging back through time |

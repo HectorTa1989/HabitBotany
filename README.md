@@ -48,7 +48,7 @@ Most habit trackers look like spreadsheets with checkboxes. HabitBotany looks li
 
 ### 💰 Monetization
 - **Free tier**: Up to 3 habits, 2-week history, watermarked sharing
-- **Pro subscription ($4.99/month or $34.99/year)**: Unlimited habits, full history, seasonal themes, grace days, archive browsing
+- **HabitBotany Pro ($9.99/month, $79.99/year, or $99.99 once for life)**: Unlimited habits, full history, seasonal themes, grace days, archive browsing
 - **Rare seed packs ($1.99 each)**: Cosmetic plant variants with permanent ownership
 
 ### 🔔 Notifications

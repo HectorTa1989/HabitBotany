@@ -48,7 +48,7 @@ for key, obj in objects.items():
             if value not in objects:
                 errors.append(f"Broken {field} reference {value}")
 targets=[o for o in objects.values() if o["isa"]=="PBXNativeTarget"]
-assert {o["name"] for o in targets}=={"HabitBotany","HabitBotanyWidget"}
+assert {o["name"] for o in targets}=={"HabitBotany","HabitBotanyWidget","HabitBotanyUITests"}
 app=next(o for o in targets if o["name"]=="HabitBotany")
 assert any(objects[p]["isa"]=="PBXCopyFilesBuildPhase" for p in app["buildPhases"])
 assert len(app["dependencies"])==1
@@ -58,7 +58,8 @@ for target in targets:
         if objects[phase]["isa"]=="PBXSourcesBuildPhase":
             compiled={objects[objects[f]["fileRef"]]["path"] for f in objects[phase]["files"]}
     expected=set(p.relative_to(root).as_posix() for p in (root/target["name"]).glob("*.swift"))
-    expected.update(p.relative_to(root).as_posix() for p in (root/"Shared").glob("*.swift"))
+    if target["name"]!="HabitBotanyUITests":
+        expected.update(p.relative_to(root).as_posix() for p in (root/"Shared").glob("*.swift"))
     if compiled!=expected:
         errors.append(f"Source membership differs for {target['name']}: {compiled.symmetric_difference(expected)}")
 print(f"Validated {len(objects)} Xcode objects, source membership, app-extension embedding, plists, schemes and asset references.")

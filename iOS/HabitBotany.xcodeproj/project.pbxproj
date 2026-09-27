@@ -77,6 +77,12 @@
 			"path" = "HabitBotanyWidget/GardenWidget.swift";
 			"sourceTree" = "<group>";
 		};
+		"FB602555B3F6A13F12BF4E53" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "HabitBotanyUITests/PurchaseFlowUITests.swift";
+			"sourceTree" = "<group>";
+		};
 		"E4D2B81AC6834AA3E683061C" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.plist.xml";
@@ -139,15 +145,22 @@
 			"sourceTree" = "BUILT_PRODUCTS_DIR";
 			"includeInIndex" = 0;
 		};
+		"BB1264FFD73B67F50C2D6850" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.cfbundle";
+			"path" = "HabitBotanyUITests.xctest";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+			"includeInIndex" = 0;
+		};
 		"FBDC4F23F93125BBEEAE800C" = {
 			"isa" = "PBXGroup";
-			"children" = ("8BCD5BC4CDFDF0918087C782", "F231F6FE549E641636571AA6",);
+			"children" = ("8BCD5BC4CDFDF0918087C782", "F231F6FE549E641636571AA6", "BB1264FFD73B67F50C2D6850",);
 			"name" = "Products";
 			"sourceTree" = "<group>";
 		};
 		"E50290A24C49A459B43487C5" = {
 			"isa" = "PBXGroup";
-			"children" = ("0CB0B1829A04DBFE3BB46310", "C2D46728BD8C0DA5F98F3E45", "6AB61D79A4BBD228AECCABB7", "B11B1CD4C7F2E2B01881BB30", "E4D54E173649A0216F60A5C3", "73408AE8EC31B86C576C5959", "6F9C7D81909432A226606EDD", "40460F3BDA01C61D92C4E0B8", "DD72B798D9B06970508B517E", "9EABB7CFC8547BEFABD312B3", "D12F78568A81C34E8DCB958E", "E4D2B81AC6834AA3E683061C", "C0AF28F4D550532810605712", "B3B60610D5003ED725485717", "FEA91B0A17E135F22009AC4E", "3A51D6380E09813130412DAF", "72DB2CFD41A2D62FE3FB74F0", "547C3D82B01933B00DDBB0D0", "E6F1E8AB226D3100CF7DEA87", "173EF11AFBC6BF90CFED671A", "FBDC4F23F93125BBEEAE800C",);
+			"children" = ("0CB0B1829A04DBFE3BB46310", "C2D46728BD8C0DA5F98F3E45", "6AB61D79A4BBD228AECCABB7", "B11B1CD4C7F2E2B01881BB30", "E4D54E173649A0216F60A5C3", "73408AE8EC31B86C576C5959", "6F9C7D81909432A226606EDD", "40460F3BDA01C61D92C4E0B8", "DD72B798D9B06970508B517E", "9EABB7CFC8547BEFABD312B3", "D12F78568A81C34E8DCB958E", "FB602555B3F6A13F12BF4E53", "E4D2B81AC6834AA3E683061C", "C0AF28F4D550532810605712", "B3B60610D5003ED725485717", "FEA91B0A17E135F22009AC4E", "3A51D6380E09813130412DAF", "72DB2CFD41A2D62FE3FB74F0", "547C3D82B01933B00DDBB0D0", "E6F1E8AB226D3100CF7DEA87", "173EF11AFBC6BF90CFED671A", "FBDC4F23F93125BBEEAE800C",);
 			"sourceTree" = "<group>";
 		};
 		"FD7386993452CC667350B4BB" = {
@@ -529,6 +542,94 @@
 			"productReference" = "F231F6FE549E641636571AA6";
 			"productType" = "com.apple.product-type.app-extension";
 		};
+		"750F3937CDB4F7B6B57A0B81" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "98F54143AB4E86B28C3AFEE0";
+			"proxyType" = 1;
+			"remoteGlobalIDString" = "C13732C8E715C9BEE4FA51C9";
+			"remoteInfo" = "HabitBotany";
+		};
+		"D3EA7832014EBECDBD9635DC" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "C13732C8E715C9BEE4FA51C9";
+			"targetProxy" = "750F3937CDB4F7B6B57A0B81";
+		};
+		"A84D3C42894BC904B52AB7EE" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "$(PRODUCT_BUNDLE_PREFIX).garden.uitests";
+				"TEST_TARGET_NAME" = "HabitBotany";
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"SUPPORTS_MACCATALYST" = "NO";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks",);
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG $(inherited)";
+				"ENABLE_TESTABILITY" = "YES";
+			};
+			"name" = "Debug";
+		};
+		"E609A932AF4F1AE3357A6616" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "$(PRODUCT_BUNDLE_PREFIX).garden.uitests";
+				"TEST_TARGET_NAME" = "HabitBotany";
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"SUPPORTS_MACCATALYST" = "NO";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks",);
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+			};
+			"name" = "Release";
+		};
+		"2484A2D572A3C7767F7BED51" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("A84D3C42894BC904B52AB7EE", "E609A932AF4F1AE3357A6616",);
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Release";
+		};
+		"3FE1AA269F98AFCDA6A690ED" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "FB602555B3F6A13F12BF4E53";
+		};
+		"A368D8B5B66C5766BBD48131" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ("3FE1AA269F98AFCDA6A690ED",);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"240F6BB4EDF7D8069B10F20D" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"441374E038CFC250EA6E4093" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"3F785481A7F37BA02D8A8F4C" = {
+			"isa" = "PBXNativeTarget";
+			"buildConfigurationList" = "2484A2D572A3C7767F7BED51";
+			"buildPhases" = ("A368D8B5B66C5766BBD48131", "240F6BB4EDF7D8069B10F20D", "441374E038CFC250EA6E4093",);
+			"buildRules" = ();
+			"dependencies" = ("D3EA7832014EBECDBD9635DC",);
+			"name" = "HabitBotanyUITests";
+			"packageProductDependencies" = ();
+			"productName" = "HabitBotanyUITests";
+			"productReference" = "BB1264FFD73B67F50C2D6850";
+			"productType" = "com.apple.product-type.bundle.ui-testing";
+		};
 		"98F54143AB4E86B28C3AFEE0" = {
 			"isa" = "PBXProject";
 			"attributes" = {
@@ -549,6 +650,10 @@
 					"704A160D8849979DE00DDB64" = {
 						"CreatedOnToolsVersion" = "16.0";
 					};
+					"3F785481A7F37BA02D8A8F4C" = {
+						"CreatedOnToolsVersion" = "16.0";
+						"TestTargetID" = "C13732C8E715C9BEE4FA51C9";
+					};
 				};
 			};
 			"buildConfigurationList" = "49EA05A46B1A86EA7E413B43";
@@ -561,7 +666,7 @@
 			"packageReferences" = ("FD7386993452CC667350B4BB", "017CEAAD71C029D1D1D89D42", "BD2D08780C3F38CF30D37908",);
 			"projectDirPath" = "";
 			"projectRoot" = "";
-			"targets" = ("C13732C8E715C9BEE4FA51C9", "704A160D8849979DE00DDB64",);
+			"targets" = ("C13732C8E715C9BEE4FA51C9", "704A160D8849979DE00DDB64", "3F785481A7F37BA02D8A8F4C",);
 		};
 	};
 	"rootObject" = "98F54143AB4E86B28C3AFEE0";
