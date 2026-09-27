@@ -2,7 +2,7 @@ import SwiftUI
 import HabitBotanyCore
 
 enum GardenSheet: String, Identifiable {
-    case plant, list, pending, settings, shop
+    case plant, list, pending, settings, shop, paywall
     var id: String { rawValue }
 }
 
@@ -14,6 +14,7 @@ struct GardenHome: View {
     @AppStorage("onboardingFinished") private var onboarded = false
     @State private var onboardingStep = 0
     @State private var sheet: GardenSheet?
+    @State private var manageSubscription = false
     @State private var share: GardenShare?
     @State private var zoom: CGFloat = 1
     @GestureState private var pinch: CGFloat = 1
@@ -85,19 +86,29 @@ struct GardenHome: View {
             case .pending: HabitListSheet(pendingOnly: true)
             case .settings: GardenSettings()
             case .shop: GardenShop()
+            case .paywall: ProPaywall()
             }
         }
         .sheet(item: Binding(get: { store.selected.flatMap { id in store.habits.first { $0.id == id } } }, set: { store.selected = $0?.id })) { habit in
             HabitDetail(id: habit.id)
         }
         .sheet(item: $share) { ShareSheet(share: $0) }
+        .manageSubscriptions(isPresented: $manageSubscription, billing: billing)
         .fullScreenCover(item: Binding(get: { sheet == nil && store.selected == nil ? store.celebration : nil }, set: { store.celebration = $0 })) { habit in
             CelebrationView(habit: habit, dismiss: { store.celebration = nil })
         }
         .alert("A moment in the garden", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) {
             Button("OK", role: .cancel) { store.error = nil }
         } message: { Text(store.error ?? "") }
-        .task { store.refresh(); await billing.refresh(); store.enforceEntitlements(pro: billing.pro) }
+        .task {
+            store.refresh(); await billing.refresh(); store.enforceEntitlements(pro: billing.pro)
+            #if DEBUG
+            // Launch arguments for testing the purchase screens in a simulator.
+            if ProcessInfo.processInfo.arguments.contains("-showProPaywall") { sheet = .paywall }
+            if ProcessInfo.processInfo.arguments.contains("-showShop") { sheet = .shop }
+            if ProcessInfo.processInfo.arguments.contains("-showCustomerCenter") { manageSubscription = true }
+            #endif
+        }
         .onChange(of: phase) { _, value in
             if value == .active { store.refresh(); Task { await billing.refresh() } }
         }
@@ -111,7 +122,7 @@ struct GardenHome: View {
         }
         .transaction { if reduceMotion { $0.disablesAnimations = true } }
     }
-    private func openPlanting() { sheet = billing.pro || store.active.count < 3 ? .plant : .shop }
+    private func openPlanting() { sheet = billing.pro || store.active.count < 3 ? .plant : .paywall }
     private func header(hour: Double, night: Bool) -> some View {
         VStack(spacing: 20) {
             HStack {

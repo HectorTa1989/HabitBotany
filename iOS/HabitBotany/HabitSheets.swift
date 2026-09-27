@@ -191,7 +191,7 @@ struct HabitDetail: View {
                 }
             }.gardenSheet()
             .sheet(item: $share) { ShareSheet(share: $0) }
-            .sheet(isPresented: $showShop) { GardenShop() }
+            .sheet(isPresented: $showShop) { ProPaywall() }
             .fullScreenCover(item: $store.celebration) { habit in CelebrationView(habit: habit, dismiss: { store.celebration = nil }) }
         }
     }

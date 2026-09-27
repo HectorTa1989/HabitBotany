@@ -31,16 +31,50 @@ jobs:
         working-directory: iOS
     steps:
       - uses: actions/checkout@v4
-      - name: Show Xcode version
-        run: xcodebuild -version
+      - name: Select Xcode 26
+        # App Store Connect only accepts builds made with the iOS 26 SDK or later.
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
       - name: Run deterministic growth tests
         run: swift test --package-path HabitBotanyCore
-      - name: Build app and widget for an iOS simulator
-        run: >-
-          xcodebuild -project HabitBotany.xcodeproj -scheme HabitBotany
-          -destination 'generic/platform=iOS Simulator'
-          -derivedDataPath DerivedData
-          CODE_SIGNING_ALLOWED=NO build
+      - name: Build app and widget for an iOS simulator (Debug and Release)
+        run: |
+          for CONFIGURATION in Debug Release; do
+            xcodebuild -project HabitBotany.xcodeproj -scheme HabitBotany -configuration "$CONFIGURATION" \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData \
+              CODE_SIGNING_ALLOWED=NO build
+          done
+      - name: Open the purchase screens in a simulator (RevenueCat Test Store)
+        run: |
+          UDID="$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(d["udid"] for runtime, items in sorted(devices.items(), reverse=True) if "iOS" in runtime
+                     for d in items if d["name"].startswith("iPhone")))')"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          APP="DerivedData/Build/Products/Debug-iphonesimulator/HabitBotany.app"
+          xcrun simctl install "$UDID" "$APP"
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")"
+          mkdir -p screenshots
+          for SCREEN in showProPaywall showShop showCustomerCenter; do
+            xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" "-$SCREEN" YES
+            sleep 25
+            xcrun simctl io "$UDID" screenshot "screenshots/$SCREEN.png"
+          done
+          xcrun simctl spawn "$UDID" log show --last 10m --style compact \
+            --predicate 'eventMessage CONTAINS "RevenueCat" OR subsystem CONTAINS "revenuecat"' > screenshots/revenuecat.log || true
+          grep -iE "error|offering|configured|test store" screenshots/revenuecat.log | tail -40 || true
+      - name: Upload simulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: purchase-screens
+          path: iOS/screenshots
+          if-no-files-found: warn
+          retention-days: 14
 
   signed-app-store-ipa:
     name: Signed App Store IPA
@@ -66,6 +100,11 @@ jobs:
       APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode 26
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
       - name: Install the Apple distribution certificate
         env:
           CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}

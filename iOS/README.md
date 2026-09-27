@@ -5,7 +5,7 @@ A native SwiftUI implementation of the root HabitBotany prompt. Requires **Xcode
 ## Open and run
 
 1. Open `HabitBotany.xcodeproj` on a Mac.
-2. Allow Swift Package Manager to resolve RevenueCat, OneSignal and the local `HabitBotanyCore` package.
+2. Allow Swift Package Manager to resolve RevenueCat and RevenueCatUI (`purchases-ios-spm`), OneSignal and the local `HabitBotanyCore` package.
 3. Choose the **HabitBotany** scheme and an iPhone simulator, then Run.
 4. For a physical device, set your team, unique bundle prefix and registered App Group in `Config/Development.xcconfig` (or ignored `Config/Local.xcconfig`). Enable App Groups for **both targets**, and Push Notifications for the app target.
 
@@ -28,7 +28,7 @@ This runs the 23 core XCTest cases, then builds the app and embedded WidgetKit e
 - Local reminder permission flow, personalized dated notifications, milestone notifications, habit deep links, and background-safe reminder scheduling within iOS's queue limit.
 - Milestones at 7, 14, 30, 60 and 90 days (also 180 for long streaks), botanical celebrations, native sharing, and exact 1080×1080 PNG garden cards with a free-tier watermark.
 - Small and medium WidgetKit widgets sharing an App Group snapshot. The small plant is selectable in Settings; timeline entries cover reminders and daylight changes. WidgetKit controls actual refresh timing.
-- RevenueCat product loading, localized prices/billing periods, purchase/restore, entitlement updates, Pro restrictions and permanent rare-seed ownership.
+- HabitBotany Pro through the RevenueCat Paywall (monthly, yearly and lifetime, entitlement `habitbotany_pro`), the RevenueCat Customer Center for managing a subscription, live entitlement updates, Pro restrictions and permanent rare-seed ownership. See [REVENUECAT.md](REVENUECAT.md).
 - VoiceOver actions and labels, reduced motion, optional generated water/chime sounds using the ambient audio category to respect the silent switch.
 
 ## Service configuration
@@ -45,7 +45,7 @@ ONESIGNAL_APP_ID = YOUR_ONESIGNAL_APP_UUID
 PRIVACY_POLICY_URL = https:/$()/your-domain.example/privacy
 ```
 
-**RevenueCat:** make a current offering containing your monthly and annual subscriptions, both granting `pro`. The prompt's intended US prices are $4.99/month and $34.99/year; set those in App Store Connect. Each rare seed needs a **non-consumable** product, its own offering, and matching entitlement:
+**RevenueCat:** step-by-step setup is in [REVENUECAT.md](REVENUECAT.md). In short: a current offering with `monthly`, `yearly` and `lifetime` packages, all granting the entitlement `habitbotany_pro`, and a paywall published for it. Debug builds use the Test Store key; release builds need the `appl_` key. The intended US prices are $4.99/month and $34.99/year. Each rare seed needs a **non-consumable** product, its own offering, and matching entitlement:
 
 | Seed | Offering and entitlement |
 | --- | --- |
@@ -80,7 +80,8 @@ Optional Supabase cloud sync, rotating quarterly limited-time seed collections, 
 - `HabitBotany/GardenStore.swift`: SwiftData persistence and habit mutations.
 - `HabitBotany/GardenHome.swift`, `HabitSheets.swift`, `GardenExtras.swift`: garden and native screens.
 - `HabitBotany/GardenServices.swift`: reminders, sound, deep links and PNG sharing.
-- `HabitBotany/BillingStore.swift`: RevenueCat integration.
+- `HabitBotany/BillingStore.swift`: RevenueCat configuration, entitlements, seed purchases and restore.
+- `HabitBotany/ProPaywall.swift`: the RevenueCat Paywall and Customer Center.
 - `HabitBotanyWidget/`: WidgetKit timeline and small/medium views.
 - `Tools/generate_project.py`: reproducible checked-in `.xcodeproj` and property lists; no XcodeGen dependency.
 - `Tools/make_assets.py`: original seed icon and generated audio cues (requires Pillow).
