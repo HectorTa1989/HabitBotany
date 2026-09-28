@@ -7,7 +7,7 @@ GARDEN_APP_GROUP = group.com.hectorta.habitbotany.garden
 // Release builds (TestFlight, App Store) use the Apple key (appl_...): set it in Local.xcconfig or the
 // REVENUECAT_API_KEY GitHub secret. Release builds never receive the Test Store key.
 REVENUECAT_TEST_API_KEY = test_LARfanpWAQmOUuyTHQCmnEQoePq
-REVENUECAT_API_KEY =
+REVENUECAT_API_KEY = appl_ffbMyeVWbaaRQbPmLlWaLdVnMoZ
 ONESIGNAL_APP_ID =
 // xcconfig treats // as a comment, hence https:/$()/.
 PRIVACY_POLICY_URL = https:/$()/hectorta1989.github.io/habitbotany-site/privacy.html
