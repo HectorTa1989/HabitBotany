@@ -33,6 +33,9 @@ def config_list(name, settings, base=None, per_mode=None):
         if mode == "Debug":
             values["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = "DEBUG $(inherited)"
             values["ENABLE_TESTABILITY"] = "YES"
+            # Xcode's usual Debug default. Swift packages build only the active architecture in Debug, so
+            # targets must match or they fail to link against them when building for one simulator.
+            values["ONLY_ACTIVE_ARCH"] = "YES"
         args = dict(buildSettings=values, name=mode)
         if base:
             args["baseConfigurationReference"] = base
