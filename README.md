@@ -123,7 +123,7 @@ Most habit trackers look like spreadsheets with checkboxes. HabitBotany looks li
 Create `iOS/Config/Local.xcconfig` to override defaults:
 ```xcconfig
 DEVELOPMENT_TEAM = YOUR_APPLE_TEAM_ID
-PRODUCT_BUNDLE_PREFIX = com.yourcompany.habitbotany
+APP_BUNDLE_ID = com.yourcompany.habitbotany
 GARDEN_APP_GROUP = group.com.yourcompany.habitbotany.garden
 REVENUECAT_API_KEY = YOUR_PUBLIC_APPLE_REVENUECAT_KEY
 ONESIGNAL_APP_ID = YOUR_ONESIGNAL_APP_UUID

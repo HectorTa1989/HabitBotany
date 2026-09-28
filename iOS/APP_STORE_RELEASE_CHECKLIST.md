@@ -5,14 +5,14 @@ This folder is a source handoff. It is **not** the file uploaded to App Store Co
 ## 1. Set up the Apple identities
 
 - Join the Apple Developer Program and make sure the App Store Connect agreements, tax and banking details are accepted.
-- Register a unique bundle identifier such as `com.yourcompany.habitbotany` in the Apple Developer portal. Do not use the placeholder `com.habitbotany.garden` unless your team owns it.
+- Register the app's bundle identifier and the widget's (`<app id>.widget`) in the Apple Developer portal. HabitBotany's own values (`com.hectorta.habitbotany`, team `A7DMW5P55P`, App Group `group.com.hectorta.habitbotany.garden`) are already in `Config/Development.xcconfig`; see `GITHUB_ACTIONS_SIGNING.md`.
 - Create the matching App Group, for example `group.com.yourcompany.habitbotany.garden`.
 - Enable App Groups for the app and widget identifiers. Enable Push Notifications for the app identifier if OneSignal/APNs will be used.
 - On a Mac, create the ignored `Config/Local.xcconfig` file from the values below. Keep keys and team IDs out of Git and source archives intended for third parties.
 
 ```xcconfig
 DEVELOPMENT_TEAM = YOUR_APPLE_TEAM_ID
-PRODUCT_BUNDLE_PREFIX = com.yourcompany.habitbotany
+APP_BUNDLE_ID = com.yourcompany.habitbotany
 GARDEN_APP_GROUP = group.com.yourcompany.habitbotany.garden
 REVENUECAT_API_KEY = YOUR_PUBLIC_APPLE_REVENUECAT_KEY
 ONESIGNAL_APP_ID = YOUR_ONESIGNAL_APP_UUID

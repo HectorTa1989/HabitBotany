@@ -37,7 +37,7 @@ This runs the 23 core XCTest cases, then builds the app and embedded WidgetKit e
 
 ```xcconfig
 DEVELOPMENT_TEAM = YOUR_APPLE_TEAM_ID
-PRODUCT_BUNDLE_PREFIX = com.yourcompany.habitbotany
+APP_BUNDLE_ID = com.yourcompany.habitbotany
 GARDEN_APP_GROUP = group.com.yourcompany.habitbotany.garden
 REVENUECAT_API_KEY = YOUR_PUBLIC_APPLE_REVENUECAT_KEY
 ONESIGNAL_APP_ID = YOUR_ONESIGNAL_APP_UUID

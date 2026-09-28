@@ -3,7 +3,7 @@ import WidgetKit
 import HabitBotanyCore
 
 enum WidgetBridge {
-    static var group: String { Bundle.main.object(forInfoDictionaryKey: "GardenAppGroup") as? String ?? "group.com.habitbotany.garden" }
+    static var group: String { Bundle.main.object(forInfoDictionaryKey: "GardenAppGroup") as? String ?? "group.com.hectorta.habitbotany.garden" }
     static var url: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?.appendingPathComponent("garden-v1.json")
     }

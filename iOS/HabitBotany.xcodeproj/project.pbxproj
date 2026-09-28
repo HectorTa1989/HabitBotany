@@ -375,8 +375,9 @@
 			"isa" = "XCBuildConfiguration";
 			"buildSettings" = {
 				"PRODUCT_NAME" = "$(TARGET_NAME)";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "$(PRODUCT_BUNDLE_PREFIX).garden";
-				"CODE_SIGN_STYLE" = "Automatic";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "$(APP_BUNDLE_ID)";
+				"CODE_SIGN_STYLE" = "$(HB_CODE_SIGN_STYLE:default=Automatic)";
+				"CODE_SIGN_IDENTITY" = "$(HB_CODE_SIGN_IDENTITY:default=Apple Development)";
 				"CODE_SIGN_ENTITLEMENTS" = "HabitBotany/HabitBotany.entitlements";
 				"INFOPLIST_FILE" = "HabitBotany/Info.plist";
 				"GENERATE_INFOPLIST_FILE" = "NO";
@@ -404,8 +405,9 @@
 			"isa" = "XCBuildConfiguration";
 			"buildSettings" = {
 				"PRODUCT_NAME" = "$(TARGET_NAME)";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "$(PRODUCT_BUNDLE_PREFIX).garden";
-				"CODE_SIGN_STYLE" = "Automatic";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "$(APP_BUNDLE_ID)";
+				"CODE_SIGN_STYLE" = "$(HB_CODE_SIGN_STYLE:default=Automatic)";
+				"CODE_SIGN_IDENTITY" = "$(HB_CODE_SIGN_IDENTITY:default=Apple Development)";
 				"CODE_SIGN_ENTITLEMENTS" = "HabitBotany/HabitBotany.entitlements";
 				"INFOPLIST_FILE" = "HabitBotany/Info.plist";
 				"GENERATE_INFOPLIST_FILE" = "NO";
@@ -482,8 +484,9 @@
 			"isa" = "XCBuildConfiguration";
 			"buildSettings" = {
 				"PRODUCT_NAME" = "$(TARGET_NAME)";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "$(PRODUCT_BUNDLE_PREFIX).garden.widget";
-				"CODE_SIGN_STYLE" = "Automatic";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "$(APP_BUNDLE_ID).widget";
+				"CODE_SIGN_STYLE" = "$(HB_CODE_SIGN_STYLE:default=Automatic)";
+				"CODE_SIGN_IDENTITY" = "$(HB_CODE_SIGN_IDENTITY:default=Apple Development)";
 				"CODE_SIGN_ENTITLEMENTS" = "HabitBotanyWidget/HabitBotanyWidget.entitlements";
 				"INFOPLIST_FILE" = "HabitBotanyWidget/Info.plist";
 				"GENERATE_INFOPLIST_FILE" = "NO";
@@ -508,8 +511,9 @@
 			"isa" = "XCBuildConfiguration";
 			"buildSettings" = {
 				"PRODUCT_NAME" = "$(TARGET_NAME)";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "$(PRODUCT_BUNDLE_PREFIX).garden.widget";
-				"CODE_SIGN_STYLE" = "Automatic";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "$(APP_BUNDLE_ID).widget";
+				"CODE_SIGN_STYLE" = "$(HB_CODE_SIGN_STYLE:default=Automatic)";
+				"CODE_SIGN_IDENTITY" = "$(HB_CODE_SIGN_IDENTITY:default=Apple Development)";
 				"CODE_SIGN_ENTITLEMENTS" = "HabitBotanyWidget/HabitBotanyWidget.entitlements";
 				"INFOPLIST_FILE" = "HabitBotanyWidget/Info.plist";
 				"GENERATE_INFOPLIST_FILE" = "NO";
@@ -561,7 +565,7 @@
 			"isa" = "XCBuildConfiguration";
 			"buildSettings" = {
 				"PRODUCT_NAME" = "$(TARGET_NAME)";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "$(PRODUCT_BUNDLE_PREFIX).garden.uitests";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "$(APP_BUNDLE_ID).uitests";
 				"TEST_TARGET_NAME" = "HabitBotany";
 				"GENERATE_INFOPLIST_FILE" = "YES";
 				"CODE_SIGN_STYLE" = "Automatic";
@@ -581,7 +585,7 @@
 			"isa" = "XCBuildConfiguration";
 			"buildSettings" = {
 				"PRODUCT_NAME" = "$(TARGET_NAME)";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "$(PRODUCT_BUNDLE_PREFIX).garden.uitests";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "$(APP_BUNDLE_ID).uitests";
 				"TEST_TARGET_NAME" = "HabitBotany";
 				"GENERATE_INFOPLIST_FILE" = "YES";
 				"CODE_SIGN_STYLE" = "Automatic";

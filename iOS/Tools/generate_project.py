@@ -56,7 +56,7 @@ plist("HabitBotany/Info.plist", dict(common_info, **{
     "UIApplicationSceneManifest": {"UIApplicationSupportsMultipleScenes": False},
     "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
     "UISupportedInterfaceOrientations~ipad": ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationPortraitUpsideDown", "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"],
-    "CFBundleURLTypes": [{"CFBundleURLName": "com.habitbotany.garden", "CFBundleURLSchemes": ["habitbotany"]}],
+    "CFBundleURLTypes": [{"CFBundleURLName": "$(APP_BUNDLE_ID)", "CFBundleURLSchemes": ["habitbotany"]}],
     "RevenueCatAPIKey": "$(REVENUECAT_API_KEY)", "RevenueCatTestAPIKey": "$(HB_REVENUECAT_TEST_KEY)",
     "OneSignalAppID": "$(ONESIGNAL_APP_ID)",
     "PrivacyPolicyURL": "$(PRIVACY_POLICY_URL)",
@@ -125,8 +125,12 @@ project_configs = config_list("project", {
 
 def target(name, key, product, sources, packages, extension=False):
     settings = {
-        "PRODUCT_NAME": "$(TARGET_NAME)", "PRODUCT_BUNDLE_IDENTIFIER": "$(PRODUCT_BUNDLE_PREFIX)." + ("garden.widget" if extension else "garden"),
-        "CODE_SIGN_STYLE": "Automatic", "CODE_SIGN_ENTITLEMENTS": f"{name}/{name}.entitlements",
+        "PRODUCT_NAME": "$(TARGET_NAME)", "PRODUCT_BUNDLE_IDENTIFIER": "$(APP_BUNDLE_ID).widget" if extension else "$(APP_BUNDLE_ID)",
+        # Automatic signing for local development. The release job sets HB_CODE_SIGN_STYLE=Manual and
+        # HB_CODE_SIGN_IDENTITY="Apple Distribution"; the variables keep that away from package targets.
+        "CODE_SIGN_STYLE": "$(HB_CODE_SIGN_STYLE:default=Automatic)",
+        "CODE_SIGN_IDENTITY": "$(HB_CODE_SIGN_IDENTITY:default=Apple Development)",
+        "CODE_SIGN_ENTITLEMENTS": f"{name}/{name}.entitlements",
         "INFOPLIST_FILE": f"{name}/Info.plist", "GENERATE_INFOPLIST_FILE": "NO",
         "TARGETED_DEVICE_FAMILY": "1,2", "MARKETING_VERSION": "1.0", "CURRENT_PROJECT_VERSION": "1",
         "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator", "SUPPORTS_MACCATALYST": "NO",
@@ -161,7 +165,7 @@ target("HabitBotanyWidget", "widgetTarget", widget_product, widget_sources + sha
 app_proxy = obj("appProxyForUITests", "PBXContainerItemProxy", containerPortal=project_id, proxyType=1, remoteGlobalIDString=app_id, remoteInfo="HabitBotany")
 app_dependency = obj("appDependencyForUITests", "PBXTargetDependency", target=app_id, targetProxy=app_proxy)
 uitest_settings = {
-    "PRODUCT_NAME": "$(TARGET_NAME)", "PRODUCT_BUNDLE_IDENTIFIER": "$(PRODUCT_BUNDLE_PREFIX).garden.uitests",
+    "PRODUCT_NAME": "$(TARGET_NAME)", "PRODUCT_BUNDLE_IDENTIFIER": "$(APP_BUNDLE_ID).uitests",
     "TEST_TARGET_NAME": "HabitBotany", "GENERATE_INFOPLIST_FILE": "YES", "CODE_SIGN_STYLE": "Automatic",
     "TARGETED_DEVICE_FAMILY": "1,2", "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator", "SUPPORTS_MACCATALYST": "NO",
     "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks"],
