@@ -4,8 +4,8 @@ DEVELOPMENT_TEAM = A7DMW5P55P
 GARDEN_APP_GROUP = group.com.hectorta.habitbotany.garden
 // RevenueCat public SDK keys.
 // Debug builds use the Test Store key (simulated purchases, no App Store setup needed).
-// Release builds (TestFlight, App Store) use the Apple key (appl_...): set it in Local.xcconfig or the
-// REVENUECAT_API_KEY GitHub secret. Release builds never receive the Test Store key.
+// Release builds (TestFlight, App Store) use the Apple key (appl_...). Both keys are public SDK keys.
+// Release builds never receive the Test Store key.
 REVENUECAT_TEST_API_KEY = test_LARfanpWAQmOUuyTHQCmnEQoePq
 REVENUECAT_API_KEY = appl_ffbMyeVWbaaRQbPmLlWaLdVnMoZ
 ONESIGNAL_APP_ID =

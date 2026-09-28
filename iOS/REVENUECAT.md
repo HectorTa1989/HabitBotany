@@ -15,14 +15,14 @@ Do these in the RevenueCat dashboard for the HabitBotany project.
 
 ### Products
 
-| Product identifier | Type | Price (US) |
-|---|---|---|
-| `monthly` | Auto-renewing subscription, 1 month | $9.99 |
-| `yearly` | Auto-renewing subscription, 1 year | $79.99 |
-| `lifetime` | Non-consumable (one-time) | $99.99 |
+| Test Store product | App Store product | Type | Price (US) |
+|---|---|---|---|
+| `monthly` | `habitbotany_monthly` | Auto-renewing subscription, 1 month | $9.99 |
+| `yearly` | `habitbotany_yearly` | Auto-renewing subscription, 1 year | $79.99 |
+| `lifetime` | `habitbotany_lifetime` | Non-consumable (one-time) | $99.99 |
 
 - **Test Store:** add the three products under **Product catalog → Products → Test Store**. They work immediately, with no App Store setup.
-- **App Store:** create the same three products in App Store Connect first (the two subscriptions in one subscription group, and the lifetime unlock as a non-consumable in-app purchase). Then import them into the App Store app in RevenueCat. The identifiers must match exactly.
+- **App Store:** the three products exist in App Store Connect: the two subscriptions in the "HabitBotany Pro" group, and the lifetime unlock as a non-consumable. They have their own IDs because product IDs are unique across the whole developer account, and WakeProof already uses the plain names. Import them into the App Store app in RevenueCat.
 
 ### Entitlement
 
@@ -34,9 +34,9 @@ Make one offering (for example `default`) and mark it **Current**. Give it three
 
 | Package | Product |
 |---|---|
-| `$rc_monthly` (Monthly) | `monthly` |
-| `$rc_annual` (Annual) | `yearly` |
-| `$rc_lifetime` (Lifetime) | `lifetime` |
+| `$rc_monthly` (Monthly) | `monthly` (Test Store), `habitbotany_monthly` (App Store) |
+| `$rc_annual` (Annual) | `yearly` (Test Store), `habitbotany_yearly` (App Store) |
+| `$rc_lifetime` (Lifetime) | `lifetime` (Test Store), `habitbotany_lifetime` (App Store) |
 
 The app always shows the **current** offering, so you can change plans, prices or run experiments from the dashboard without shipping an update.
 
