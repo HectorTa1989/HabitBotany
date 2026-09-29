@@ -66,6 +66,10 @@ final class BillingStore: ObservableObject {
     var proOffering: Offering? { offerings?.current }
 
     func owns(_ variety: HabitBotanyCore.Variety) -> Bool { entitlements.contains(variety.entitlement) }
+    /// Rare seed packs appear only once at least one is on sale in the store, or already owned.
+    var seedsAvailable: Bool {
+        HabitBotanyCore.Variety.rare.contains { owns($0) || offerings?.all[$0.entitlement]?.availablePackages.isEmpty == false }
+    }
 
     func apply(_ info: CustomerInfo) {
         customerInfo = info

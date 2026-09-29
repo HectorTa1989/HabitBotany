@@ -40,7 +40,7 @@ struct GardenSettings: View {
                     Text("Local reminders are refreshed when you visit. iOS can hold the next 60 reminders, up to 28 days ahead.").font(.footnote).foregroundStyle(BotanyPalette.muted)
                 }
                 Section {
-                    Button { shop = true } label: { Label(billing.pro ? "Your Pro garden & rare seeds" : "A little more room to grow", systemImage: "sparkles") }
+                    Button { shop = true } label: { Label(billing.pro ? (billing.seedsAvailable ? "Your Pro garden & rare seeds" : "Your Pro garden") : "A little more room to grow", systemImage: "sparkles") }
                     Button("Restore purchases") { Task { await billing.restore() } }.disabled(!billing.configured || billing.busy)
                     Button("Manage subscription") { manage = true }
                 }
@@ -104,28 +104,30 @@ struct GardenShop: View {
                     if billing.usingTestStore {
                         Label("Test Store: purchases here are simulated.", systemImage: "hammer").font(.caption2).foregroundStyle(BotanyPalette.muted)
                     }
-                    Divider().padding(.vertical, 5)
-                    Text("Something a little rare.").font(.custom("Georgia", size: 25))
-                    Text("Permanent seed varieties. Same small acts of care, a different kind of beauty.").font(.custom("Georgia-Italic", size: 14)).foregroundStyle(BotanyPalette.muted)
-                    ForEach(Variety.rare) { seed in
-                        HStack(spacing: 18) {
-                            PlantArt(species: seed.species, variety: seed, stage: 6, hour: 22).frame(width: 72, height: 100)
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(seed.title).font(.custom("Georgia", size: 17))
-                                Text(seed == .corpseFlower ? "For the patient gardener. Legendary at 180 days." : "A little wonder in your daily ritual.").font(.caption).foregroundStyle(BotanyPalette.muted)
-                                if billing.owns(seed) {
-                                    Label("In your seed collection", systemImage: "checkmark").font(.caption)
-                                } else if let package = billing.offerings?.all[seed.entitlement]?.availablePackages.first {
-                                    Button("Unlock · \(package.storeProduct.localizedPriceString)") { Task { await billing.purchase(package) } }.font(.custom("Georgia", size: 14)).disabled(billing.busy)
-                                } else { Text("Not currently available").font(.caption2).foregroundStyle(BotanyPalette.muted) }
-                            }
-                            Spacer(minLength: 0)
-                        }.padding(12).background(.white.opacity(0.4), in: RoundedRectangle(cornerRadius: 18))
+                    if billing.seedsAvailable {
+                        Divider().padding(.vertical, 5)
+                        Text("Something a little rare.").font(.custom("Georgia", size: 25))
+                        Text("Permanent seed varieties. Same small acts of care, a different kind of beauty.").font(.custom("Georgia-Italic", size: 14)).foregroundStyle(BotanyPalette.muted)
+                        ForEach(Variety.rare) { seed in
+                            HStack(spacing: 18) {
+                                PlantArt(species: seed.species, variety: seed, stage: 6, hour: 22).frame(width: 72, height: 100)
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(seed.title).font(.custom("Georgia", size: 17))
+                                    Text(seed == .corpseFlower ? "For the patient gardener. Legendary at 180 days." : "A little wonder in your daily ritual.").font(.caption).foregroundStyle(BotanyPalette.muted)
+                                    if billing.owns(seed) {
+                                        Label("In your seed collection", systemImage: "checkmark").font(.caption)
+                                    } else if let package = billing.offerings?.all[seed.entitlement]?.availablePackages.first {
+                                        Button("Unlock · \(package.storeProduct.localizedPriceString)") { Task { await billing.purchase(package) } }.font(.custom("Georgia", size: 14)).disabled(billing.busy)
+                                    } else { Text("Not currently available").font(.caption2).foregroundStyle(BotanyPalette.muted) }
+                                }
+                                Spacer(minLength: 0)
+                            }.padding(12).background(.white.opacity(0.4), in: RoundedRectangle(cornerRadius: 18))
+                        }
                     }
                     if billing.busy { ProgressView("Tending to your purchase…").frame(maxWidth: .infinity) }
                     if let message = billing.message { Text(message).font(.footnote).foregroundStyle(BotanyPalette.muted) }
                     Button("Restore purchases") { Task { await billing.restore() } }.disabled(!billing.configured || billing.busy).frame(maxWidth: .infinity)
-                    Text("Monthly and yearly subscriptions renew automatically unless canceled in your Apple account settings. Lifetime and rare seeds are one-time, permanent unlocks. The App Store confirms the price before purchase.").font(.caption2).foregroundStyle(BotanyPalette.muted)
+                    Text("Monthly and yearly subscriptions renew automatically unless canceled in your Apple account settings. " + (billing.seedsAvailable ? "Lifetime and rare seeds are one-time, permanent unlocks." : "Lifetime is a one-time, permanent unlock.") + " The App Store confirms the price before purchase.").font(.caption2).foregroundStyle(BotanyPalette.muted)
                     HStack {
                         Link("Terms of use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
                         Spacer()

@@ -134,3 +134,38 @@ final class GardenStore: ObservableObject {
         }
     }
 }
+
+#if DEBUG
+/// Debug builds only, for simulator screenshots and testing. Both replace the saved garden, so they run only
+/// when asked for with a launch argument (`-demoGarden YES` or `-demoReset YES`).
+extension GardenStore {
+    func loadDemoGarden() {
+        let today = Day()
+        func grown(_ name: String, _ species: Species, days: Int, wateredToday: Bool = true) -> Habit {
+            let past = Set((1...days).map { today.adding(-$0) })
+            return Habit(name: name, species: species, created: today.adding(-days),
+                         completions: wateredToday ? past.union([today]) : past)
+        }
+        replaceGarden(with: [
+            grown("Morning run", .sunflower, days: 79),
+            grown("Meditate for ten minutes", .lotus, days: 45),
+            grown("Read 20 pages", .bamboo, days: 29, wateredToday: false),   // watering today reaches 30 days
+            grown("In bed by eleven", .lavender, days: 61),
+            grown("Sketch something", .orchid, days: 80),
+        ])
+    }
+    func clearForDemo() { replaceGarden(with: []) }
+    private func replaceGarden(with garden: [Habit]) {
+        do {
+            for record in records { context.delete(record) }
+            for (position, habit) in garden.enumerated() { context.insert(try HabitRecord(habit: habit, position: position)) }
+            try context.save()
+            records = try context.fetch(FetchDescriptor<HabitRecord>(sortBy: [SortDescriptor(\HabitRecord.position)]))
+            habits = garden
+            publishSnapshot()
+        } catch {
+            context.rollback(); self.error = "The demo garden couldn't be created. \(error.localizedDescription)"
+        }
+    }
+}
+#endif

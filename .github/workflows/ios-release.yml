@@ -18,6 +18,11 @@ on:
         required: true
         default: false
         type: boolean
+      app_store_screenshots:
+        description: "Take App Store screenshots on an iPhone 6.9-inch simulator"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -70,7 +75,7 @@ jobs:
           grep -iE "error|offering|configured|test store" screenshots/revenuecat.log | tail -40 || true
       - name: Buy Pro through the Test Store (UI test)
         run: |
-          xcodebuild test -project HabitBotany.xcodeproj -scheme HabitBotany -configuration Debug             -destination "id=$SIM_UDID" -derivedDataPath DerivedData             -resultBundlePath TestResults.xcresult CODE_SIGNING_ALLOWED=NO
+          xcodebuild test -project HabitBotany.xcodeproj -scheme HabitBotany -configuration Debug             -destination "id=$SIM_UDID" -derivedDataPath DerivedData             -only-testing:HabitBotanyUITests/PurchaseFlowUITests -resultBundlePath TestResults.xcresult CODE_SIGNING_ALLOWED=NO
       - name: Export UI test screenshots
         if: always()
         run: |
@@ -87,6 +92,60 @@ jobs:
           path: iOS/screenshots
           if-no-files-found: warn
           retention-days: 14
+
+  app-store-screenshots:
+    name: App Store screenshots (iPhone 6.9-inch)
+    if: github.event_name == 'workflow_dispatch' && inputs.app_store_screenshots == true
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: iOS
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 26
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Boot an iPhone Pro Max simulator with a clean status bar
+        run: |
+          TYPE="$(xcrun simctl list devicetypes -j | python3 -c '
+          import json, sys
+          types = [t for t in json.load(sys.stdin)["devicetypes"] if "Pro Max" in t["name"] and t["name"].startswith("iPhone")]
+          print(sorted(types, key=lambda t: t["name"])[-1]["identifier"])')"
+          RUNTIME="$(xcrun simctl list runtimes -j | python3 -c '
+          import json, sys
+          rts = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"]]
+          print(sorted(rts, key=lambda r: [int(x) for x in r["version"].split(".")])[-1]["identifier"])')"
+          echo "Device type $TYPE, runtime $RUNTIME"
+          UDID="$(xcrun simctl create "App Store 6.9" "$TYPE" "$RUNTIME")"
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+      - name: Take the screenshots (UI test)
+        run: |
+          xcodebuild test -project HabitBotany.xcodeproj -scheme HabitBotany -configuration Debug \
+            -destination "id=$SIM_UDID" -derivedDataPath DerivedData \
+            -only-testing:HabitBotanyUITests/AppStoreScreenshotsUITests \
+            -resultBundlePath Screenshots.xcresult CODE_SIGNING_ALLOWED=NO
+      - name: Export the screenshots
+        if: always()
+        run: |
+          mkdir -p appstore-screenshots
+          if [ -d Screenshots.xcresult ]; then
+            xcrun xcresulttool export attachments --path Screenshots.xcresult --output-path appstore-screenshots || true
+          fi
+          ls -la appstore-screenshots
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-store-screenshots
+          path: iOS/appstore-screenshots
+          if-no-files-found: warn
+          retention-days: 30
 
   signed-app-store-ipa:
     name: Signed App Store IPA

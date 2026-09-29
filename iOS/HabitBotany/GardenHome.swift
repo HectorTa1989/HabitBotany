@@ -34,7 +34,10 @@ struct GardenHome: View {
     }
 
     private func scene(at date: Date) -> some View {
-        let hour: Double = onboarding ? (date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 30) / 30 * 24) : Double(Calendar.current.component(.hour, from: date))
+        var hour: Double = onboarding ? (date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 30) / 30 * 24) : Double(Calendar.current.component(.hour, from: date))
+        #if DEBUG
+        if UserDefaults.standard.object(forKey: "demoHour") != nil { hour = UserDefaults.standard.double(forKey: "demoHour") }
+        #endif
         let night = GardenLight.isNight(hour)
         return ZStack {
             LinearGradient(colors: GardenLight.sky(hour, theme: store.theme), startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()

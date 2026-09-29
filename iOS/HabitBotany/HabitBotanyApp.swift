@@ -10,7 +10,12 @@ final class GardenBootstrap: ObservableObject {
     func load() {
         do {
             let container = try ModelContainer(for: HabitRecord.self)
-            self.store = try GardenStore(container: container)
+            let store = try GardenStore(container: container)
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "demoGarden") { store.loadDemoGarden() }
+            else if UserDefaults.standard.bool(forKey: "demoReset") { store.clearForDemo() }
+            #endif
+            self.store = store
             self.container = container; error = nil
         } catch { self.error = error.localizedDescription }
     }
