@@ -51,8 +51,13 @@ final class AppStoreScreenshotsUITests: XCTestCase {
 
     func test4Paywall() {
         let app = launch(["-demoGarden", "YES", "-onboardingFinished", "YES", "-demoHour", "17", "-showProPaywall"])
-        XCTAssertTrue(element(app, "Yearly").waitForExistence(timeout: 45))
-        settle(4)
+        let yearly = element(app, "Yearly")
+        XCTAssertTrue(yearly.waitForExistence(timeout: 45))
+        settle(3)
+        // Scroll a little so the purchase button is fully in frame.
+        let from = yearly.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -220)))
+        settle(2)
         shot("07-pro")
     }
 

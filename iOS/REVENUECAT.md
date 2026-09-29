@@ -100,7 +100,7 @@ if billing.pro {
 4. After a successful purchase the paywall closes, a fourth bed can be planted, and the purchase appears in the RevenueCat dashboard under **Customers**.
 5. **Manage subscription** opens the Customer Center.
 
-In Debug builds you can also open the screens directly with launch arguments (Xcode: *Edit Scheme → Run → Arguments*): `-showProPaywall`, `-showShop` or `-showCustomerCenter`. The GitHub Actions workflow uses these to screenshot all three screens in a simulator on every run (artifact **purchase-screens**).
+In Debug builds you can also open the screens directly with launch arguments (Xcode: *Edit Scheme → Run → Arguments*): `-showProPaywall`, `-showShop` or `-showCustomerCenter`. For screenshots, `-demoGarden YES` replaces the saved garden with five grown plants, `-demoReset YES` empties it, and `-demoHour 17` fixes the garden light at that hour. The workflow's optional **app_store_screenshots** input runs `AppStoreScreenshotsUITests` on an iPhone Pro Max simulator and uploads the 6.9-inch App Store screenshots (artifact **app-store-screenshots**). The GitHub Actions workflow uses these to screenshot all three screens in a simulator on every run (artifact **purchase-screens**).
 
 The workflow also runs `HabitBotanyUITests/PurchaseFlowUITests`. It buys the yearly plan through the paywall and the Test Store dialog (**Test valid purchase**), checks the paywall closes, and after a relaunch checks the shop shows Pro with a renewal date. That means RevenueCat reports `habitbotany_pro` as active. Its step-by-step screenshots are in the same artifact under `purchase-test/`. Each run creates a new anonymous test customer in the RevenueCat dashboard.
 
@@ -124,4 +124,4 @@ Each seed is a **non-consumable** product with its own offering and entitlement.
 | Ghost orchid | `seed_ghostOrchid` |
 | Corpse flower | `seed_corpseFlower` |
 
-Put one package with the seed's product in each seed offering. A seed without a configured offering shows as "Not currently available".
+Put one package with the seed's product in each seed offering. The rare-seed section of the shop stays hidden until at least one seed offering has a package (or the customer already owns a seed), so version 1.0 ships without it. Once one seed is on sale, any seed without a configured offering shows as "Not currently available".

@@ -209,7 +209,8 @@ struct CompletionCalendar: View {
             Text("\(start.date() ?? Date(), format: .dateTime.day().month(.abbreviated).year()) – \(end.date() ?? Date(), format: .dateTime.day().month(.abbreviated).year())")
                 .font(.system(size: 11)).foregroundStyle(BotanyPalette.muted)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 7), spacing: 10) {
-                ForEach(Array(["M", "T", "W", "T", "F", "S", "S"].enumerated()), id: \.offset) { _, text in Text(text).font(.system(size: 10)).foregroundStyle(BotanyPalette.muted) }
+                // Header ids are negative: sharing ids 0...6 with the day cells in one grid blanked the first week.
+                ForEach(Array(zip(-7..<0, ["M", "T", "W", "T", "F", "S", "S"])), id: \.0) { _, text in Text(text).font(.system(size: 10)).foregroundStyle(BotanyPalette.muted) }
                 ForEach(0..<(weeks * 7), id: \.self) { offset in
                     let day = start.adding(offset)
                     let complete = habit.completions.contains(day), grace = habit.graceDays.contains(day)
