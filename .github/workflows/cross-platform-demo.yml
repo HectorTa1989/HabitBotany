@@ -77,6 +77,29 @@ jobs:
             -derivedDataPath DerivedData \
             -only-testing:HabitBotanyUITests/AppStoreScreenshotsUITests \
             -resultBundlePath Screenshots.xcresult CODE_SIGNING_ALLOWED=NO
+      - name: Record an interactive iPhone demo
+        run: |
+          RUNTIME="$(xcrun simctl list runtimes -j | python3 -c '
+          import json, sys
+          runtimes = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"]]
+          print(sorted(runtimes, key=lambda r: tuple(map(int, r["version"].split("."))))[-1]["identifier"])')"
+          TYPE="$(xcrun simctl list devicetypes -j | python3 -c '
+          import json, sys
+          types = [t for t in json.load(sys.stdin)["devicetypes"] if t["name"].startswith("iPhone") and "Pro Max" in t["name"]]
+          print(sorted(types, key=lambda t: t["name"])[-1]["identifier"])')"
+          UDID="$(xcrun simctl create 'HabitBotany Demo iPhone' "$TYPE" "$RUNTIME")"
+          trap 'xcrun simctl shutdown "$UDID" || true; xcrun simctl delete "$UDID" || true' EXIT
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          mkdir -p demo-video
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force demo-video/HabitBotany-ios-interactive-demo.mp4 &
+          RECORDER_PID=$!
+          xcodebuild test -project HabitBotany.xcodeproj -scheme HabitBotany \
+            -configuration Debug -destination "id=$UDID" -derivedDataPath DerivedData \
+            -only-testing:HabitBotanyUITests/DemoVideoUITests CODE_SIGNING_ALLOWED=NO
+          kill -INT "$RECORDER_PID" || true
+          wait "$RECORDER_PID" || true
+          test -s demo-video/HabitBotany-ios-interactive-demo.mp4
       - name: Export iOS screenshots
         if: always()
         run: |
@@ -91,6 +114,7 @@ jobs:
           path: |
             iOS/DerivedData/Build/Products/Debug-iphonesimulator/HabitBotany.app
             iOS/demo-screenshots
+            iOS/demo-video
           retention-days: 30
 
   render-videos:
@@ -123,9 +147,16 @@ jobs:
           ffmpeg -y -framerate 1/3 -pattern_type glob -i 'video-input/android/sequence/*.png' \
             -vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x1e2c27,format=yuv420p" \
             -c:v libx264 -movflags +faststart outputs/videos/HabitBotany-android-demo.mp4
-          ffmpeg -y -framerate 1/3 -pattern_type glob -i 'video-input/ios/sequence/*.png' \
-            -vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x1e2c27,format=yuv420p" \
-            -c:v libx264 -movflags +faststart outputs/videos/HabitBotany-ios-demo.mp4
+          IOS_RECORDING="$(find video-input/ios -name 'HabitBotany-ios-interactive-demo.mp4' -print -quit)"
+          if [ -n "$IOS_RECORDING" ]; then
+            # The recording is a genuine iPhone simulator session, including test-driven touch rings.
+            ffmpeg -y -i "$IOS_RECORDING" -vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x1e2c27,format=yuv420p" \
+              -c:v libx264 -movflags +faststart outputs/videos/HabitBotany-ios-demo.mp4
+          else
+            ffmpeg -y -framerate 1/3 -pattern_type glob -i 'video-input/ios/sequence/*.png' \
+              -vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x1e2c27,format=yuv420p" \
+              -c:v libx264 -movflags +faststart outputs/videos/HabitBotany-ios-demo.mp4
+          fi
           cp demo/HabitBotany-demo.mp4 outputs/videos/HabitBotany-existing-demo.mp4
           sha256sum outputs/videos/*.mp4
       - uses: actions/upload-artifact@v4

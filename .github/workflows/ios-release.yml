@@ -206,6 +206,11 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH" > /dev/null
           security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
           security find-identity -v -p codesigning "$KEYCHAIN_PATH"
+          security find-certificate -c "Apple Distribution" -p "$KEYCHAIN_PATH" > "$RUNNER_TEMP/distribution.pem"
+          if ! openssl x509 -in "$RUNNER_TEMP/distribution.pem" -noout -checkend 0; then
+            echo "::error::The Apple Distribution certificate has expired. Replace APPLE_DISTRIBUTION_CERTIFICATE_BASE64 and its password in the app-store environment."
+            exit 1
+          fi
       - name: Install app and widget provisioning profiles
         env:
           APP_PROFILE_BASE64: ${{ secrets.IOS_APP_PROFILE_BASE64 }}

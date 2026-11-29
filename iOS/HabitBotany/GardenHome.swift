@@ -19,6 +19,12 @@ struct GardenHome: View {
     @State private var zoom: CGFloat = 1
     @GestureState private var pinch: CGFloat = 1
     @State private var sample = sampleGarden()
+    #if DEBUG
+    // The simulator demo is recorded from real XCTest taps. This small, fading
+    // indicator makes those touches legible in the exported App Store video.
+    @State private var demoTouch: CGPoint?
+    @State private var demoTouchVisible = false
+    #endif
     private var onboarding: Bool { !onboarded && store.habits.isEmpty }
 
     // The garden view is split into small pieces: as one expression it is at the edge of what the Swift
@@ -49,7 +55,30 @@ struct GardenHome: View {
                 Spacer(minLength: 0)
                 bottom(night: night)
             }
+            #if DEBUG
+            if demoTouchVisible, let demoTouch {
+                Circle()
+                    .stroke(Color.white.opacity(0.9), lineWidth: 3)
+                    .background(Circle().fill(BotanyPalette.moss.opacity(0.30)))
+                    .frame(width: 58, height: 58)
+                    .position(demoTouch)
+                    .allowsHitTesting(false)
+                    .transition(.scale.combined(with: .opacity))
+                    .accessibilityHidden(true)
+            }
+            #endif
         }
+        #if DEBUG
+        .simultaneousGesture(SpatialTapGesture().onEnded { value in
+            guard ProcessInfo.processInfo.arguments.contains("-demoTouchIndicators") else { return }
+            demoTouch = value.location
+            withAnimation(.easeOut(duration: 0.12)) { demoTouchVisible = true }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(500))
+                withAnimation(.easeIn(duration: 0.20)) { demoTouchVisible = false }
+            }
+        })
+        #endif
     }
 
     private func beds(at date: Date, hour: Double, night: Bool) -> some View {
