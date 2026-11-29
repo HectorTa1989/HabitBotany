@@ -102,7 +102,7 @@ jobs:
           retention-days: 14
 
   app-store-screenshots:
-    name: App Store screenshots (iPhone 6.9-inch)
+    name: App Store screenshots (iPhone 6.9-inch and iPad 13-inch)
     if: github.event_name == 'workflow_dispatch' && inputs.app_store_screenshots == true
     runs-on: macos-15
     defaults:
@@ -152,6 +152,57 @@ jobs:
         with:
           name: app-store-screenshots
           path: iOS/appstore-screenshots
+          if-no-files-found: warn
+          retention-days: 30
+
+  app-store-ipad-screenshots:
+    name: App Store screenshots (iPad 13-inch)
+    if: github.event_name == 'workflow_dispatch' && inputs.app_store_screenshots == true
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: iOS
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 26
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Boot a 13-inch iPad simulator
+        run: |
+          TYPE="$(xcrun simctl list devicetypes -j | python3 -c '
+          import json, sys
+          types = [t for t in json.load(sys.stdin)["devicetypes"] if "iPad Pro 13" in t["name"]]
+          print(sorted(types, key=lambda t: t["name"])[-1]["identifier"])')"
+          RUNTIME="$(xcrun simctl list runtimes -j | python3 -c '
+          import json, sys
+          rts = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"]]
+          print(sorted(rts, key=lambda r: [int(x) for x in r["version"].split(".")])[-1]["identifier"])')"
+          UDID="$(xcrun simctl create 'App Store iPad 13-inch' "$TYPE" "$RUNTIME")"
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState charged --batteryLevel 100
+      - name: Capture iPad screenshots
+        run: |
+          xcodebuild test -project HabitBotany.xcodeproj -scheme HabitBotany -configuration Debug \
+            -destination "id=$SIM_UDID" -derivedDataPath DerivedData \
+            -only-testing:HabitBotanyUITests/AppStoreScreenshotsUITests \
+            -resultBundlePath iPadScreenshots.xcresult CODE_SIGNING_ALLOWED=NO
+      - name: Export iPad screenshots
+        if: always()
+        run: |
+          mkdir -p appstore-ipad-screenshots
+          if [ -d iPadScreenshots.xcresult ]; then
+            xcrun xcresulttool export attachments --path iPadScreenshots.xcresult --output-path appstore-ipad-screenshots || true
+          fi
+          find appstore-ipad-screenshots -type f -print
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-store-ipad-screenshots
+          path: iOS/appstore-ipad-screenshots
           if-no-files-found: warn
           retention-days: 30
 

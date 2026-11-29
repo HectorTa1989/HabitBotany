@@ -49,6 +49,7 @@ Create the app record *before* uploading the first archive. Provide:
 - A public HTTPS privacy-policy URL. The app’s current placeholder must be replaced.
 - App Privacy answers that include the practices of RevenueCat and OneSignal if enabled. Do not select “no data collected” merely because HabitBotany’s local SwiftData store is local; assess the exact SDK/service configuration and their current documentation.
 - One to ten iPhone screenshots in PNG or JPEG. Capture real app screens from the release candidate; do not use mocked marketing art. The animated app preview is optional.
+- If App Store Connect requests the 13-inch iPad display family, run the release workflow with `app_store_screenshots` enabled and upload the `app-store-ipad-screenshots` artifact from the real iPad Pro simulator.
 - Subscription metadata, required localization, review screenshot, and review notes explaining Pro and each rare seed. Add the in-app purchases to the version being reviewed.
 - The privacy nutrition label and the privacy manifest as separate checks: the manifest in the Xcode project does not complete App Store Connect’s privacy questionnaire.
 
