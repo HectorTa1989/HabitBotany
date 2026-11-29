@@ -91,10 +91,15 @@ jobs:
           trap 'xcrun simctl shutdown "$UDID" || true; xcrun simctl delete "$UDID" || true' EXIT
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
+          # Compile before recording so the video contains only the real app flow,
+          # not XCTest's build/launch delay on the simulator Home screen.
+          xcodebuild build-for-testing -project HabitBotany.xcodeproj -scheme HabitBotany \
+            -configuration Debug -destination "id=$UDID" -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO
           mkdir -p demo-video
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force demo-video/HabitBotany-ios-interactive-demo.mp4 &
           RECORDER_PID=$!
-          xcodebuild test -project HabitBotany.xcodeproj -scheme HabitBotany \
+          xcodebuild test-without-building -project HabitBotany.xcodeproj -scheme HabitBotany \
             -configuration Debug -destination "id=$UDID" -derivedDataPath DerivedData \
             -only-testing:HabitBotanyUITests/DemoVideoUITests CODE_SIGNING_ALLOWED=NO
           kill -INT "$RECORDER_PID" || true
@@ -149,8 +154,10 @@ jobs:
             -c:v libx264 -movflags +faststart outputs/videos/HabitBotany-android-demo.mp4
           IOS_RECORDING="$(find video-input/ios -name 'HabitBotany-ios-interactive-demo.mp4' -print -quit)"
           if [ -n "$IOS_RECORDING" ]; then
-            # The recording is a genuine iPhone simulator session, including test-driven touch rings.
-            ffmpeg -y -i "$IOS_RECORDING" -vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x1e2c27,format=yuv420p" \
+            # A fast 15-second hook: garden -> touch a habit -> milestone.
+            # Recording starts after compilation; remove only the one-second test-runner handoff.
+            ffmpeg -y -ss 1 -t 22 -i "$IOS_RECORDING" \
+              -vf "setpts=0.72*PTS,fps=30,scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x1e2c27,fade=t=in:st=0:d=0.30,fade=t=out:st=15:d=0.40,format=yuv420p" \
               -c:v libx264 -movflags +faststart outputs/videos/HabitBotany-ios-demo.mp4
           else
             ffmpeg -y -framerate 1/3 -pattern_type glob -i 'video-input/ios/sequence/*.png' \
