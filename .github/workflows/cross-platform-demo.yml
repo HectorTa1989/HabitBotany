@@ -17,7 +17,7 @@ on:
       - ".github/workflows/cross-platform-demo.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android:
@@ -29,7 +29,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - name: Use the runner Android SDK
+        run: |
+          test -n "$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
       - name: Build and test Android
         working-directory: android
         run: |
@@ -130,6 +133,22 @@ jobs:
           name: habitbotany-demo-videos
           path: outputs/videos
           retention-days: 30
+      - name: Save generated videos in the repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p demo/android demo/iOS
+          cp outputs/videos/HabitBotany-android-demo.mp4 demo/android/HabitBotany-android-demo.mp4
+          cp outputs/videos/HabitBotany-ios-demo.mp4 demo/iOS/HabitBotany-ios-demo.mp4
+          git add demo/android/HabitBotany-android-demo.mp4 demo/iOS/HabitBotany-ios-demo.mp4
+          if git diff --cached --quiet; then
+            echo "Generated videos are unchanged."
+          else
+            git commit -m "demo: refresh Android and iOS videos [skip ci]"
+            git push origin HEAD:main
+          fi
 
   app-store-upload:
     name: Upload signed iOS IPA to App Store Connect
