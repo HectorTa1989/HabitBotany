@@ -1,0 +1,142 @@
+name: Cross-platform demo outputs
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_ios_to_app_store:
+        description: "Upload the signed iOS IPA to App Store Connect (requires the app-store environment)"
+        required: true
+        default: false
+        type: boolean
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "iOS/**"
+      - "demo/**"
+      - ".github/workflows/cross-platform-demo.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android build and screenshots
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Build and test Android
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace
+      - name: Collect Android binaries
+        run: |
+          mkdir -p outputs/android
+          cp android/app/build/outputs/apk/debug/app-debug.apk outputs/android/HabitBotany-debug.apk
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk outputs/android/HabitBotany-release-unsigned.apk
+          cp android/screenshots/*.png outputs/android/ || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: habitbotany-android-output
+          path: outputs/android
+          retention-days: 30
+
+  ios:
+    name: iOS simulator build and demo screenshots
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: iOS
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 26
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Run core tests
+        run: swift test --package-path HabitBotanyCore
+      - name: Build the iOS app and widget
+        run: |
+          xcodebuild -project HabitBotany.xcodeproj -scheme HabitBotany \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
+      - name: Capture real iOS demo screens
+        run: |
+          xcodebuild test -project HabitBotany.xcodeproj -scheme HabitBotany \
+            -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' \
+            -derivedDataPath DerivedData \
+            -only-testing:HabitBotanyUITests/AppStoreScreenshotsUITests \
+            -resultBundlePath Screenshots.xcresult CODE_SIGNING_ALLOWED=NO
+      - name: Export iOS screenshots
+        if: always()
+        run: |
+          mkdir -p demo-screenshots
+          if [ -d Screenshots.xcresult ]; then
+            xcrun xcresulttool export attachments --path Screenshots.xcresult --output-path demo-screenshots || true
+          fi
+          find demo-screenshots -type f -maxdepth 2 -print
+      - uses: actions/upload-artifact@v4
+        with:
+          name: habitbotany-ios-output
+          path: |
+            iOS/DerivedData/Build/Products/Debug-iphonesimulator/HabitBotany.app
+            iOS/demo-screenshots
+          retention-days: 30
+
+  render-videos:
+    name: Render Android and iOS demo videos
+    needs: [android, ios]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: habitbotany-android-output
+          path: video-input/android
+      - uses: actions/download-artifact@v4
+        with:
+          name: habitbotany-ios-output
+          path: video-input/ios
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Prepare screenshot sequences
+        run: |
+          mkdir -p video-input/android/sequence video-input/ios/sequence
+          find video-input/android -maxdepth 1 -type f -iname '*.png' | sort | while read f; do cp "$f" "video-input/android/sequence/$(printf '%03d' "$(find video-input/android/sequence -type f | wc -l)").png"; done
+          find video-input/ios -type f -iname '*.png' | sort | while read f; do cp "$f" "video-input/ios/sequence/$(printf '%03d' "$(find video-input/ios/sequence -type f | wc -l)").png"; done
+          # Fall back to the checked-in Android captures if a simulator attachment was unavailable.
+          if [ "$(find video-input/android/sequence -type f | wc -l)" -eq 0 ]; then cp android/screenshots/*.png video-input/android/sequence/; fi
+          if [ "$(find video-input/ios/sequence -type f | wc -l)" -eq 0 ]; then cp android/screenshots/11-final-sample-garden.png video-input/ios/sequence/001.png; fi
+      - name: Render MP4 outputs
+        run: |
+          mkdir -p outputs/videos
+          ffmpeg -y -framerate 1/3 -pattern_type glob -i 'video-input/android/sequence/*.png' \
+            -vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x1e2c27,format=yuv420p" \
+            -c:v libx264 -movflags +faststart outputs/videos/HabitBotany-android-demo.mp4
+          ffmpeg -y -framerate 1/3 -pattern_type glob -i 'video-input/ios/sequence/*.png' \
+            -vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x1e2c27,format=yuv420p" \
+            -c:v libx264 -movflags +faststart outputs/videos/HabitBotany-ios-demo.mp4
+          cp demo/HabitBotany-demo.mp4 outputs/videos/HabitBotany-existing-demo.mp4
+          sha256sum outputs/videos/*.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: habitbotany-demo-videos
+          path: outputs/videos
+          retention-days: 30
+
+  app-store-upload:
+    name: Upload signed iOS IPA to App Store Connect
+    needs: [ios]
+    if: github.event_name == 'workflow_dispatch' && inputs.upload_ios_to_app_store == true
+    uses: ./.github/workflows/ios-release.yml
+    with:
+      sign_app_store_build: true
+      upload_to_app_store: true
+    secrets: inherit

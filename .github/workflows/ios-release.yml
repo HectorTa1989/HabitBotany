@@ -23,6 +23,14 @@ on:
         required: false
         default: false
         type: boolean
+  workflow_call:
+    inputs:
+      sign_app_store_build:
+        required: true
+        type: boolean
+      upload_to_app_store:
+        required: true
+        type: boolean
 
 permissions:
   contents: read
